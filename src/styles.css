@@ -789,6 +789,13 @@ html[data-os='linux'] .backdrop-blur-lg {
   0%, 90% { filter: none; }
   91%, 95% { filter: brightness(1.55); }
 }
+/* With less motion the block is simply there. The rules that shorten every
+   animation left its pixels waiting for one that never ended: a third of the
+   block stayed missing. */
+html[data-motion='reduced'] .kryo-block polygon { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .kryo-block polygon { animation: none !important; }
+}
 /* Pointing at a block in a list makes it glint. */
 .group:hover .kryo-block polygon,
 button:hover > .kryo-block polygon {

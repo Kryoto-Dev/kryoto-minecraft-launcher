@@ -165,6 +165,7 @@ export function ContentTab({ instance, kind }: { instance: Instance; kind: Conte
           />
         ) : (
           <ul className="grid gap-1">
+            {shown.length === 0 ? <li className="px-3 py-6 text-xs text-muted-foreground">No {words.one} matches "{query}".</li> : null}
             {shown.map((item) => (
               <li key={item.file} className={cn('kryo-radius group flex items-center gap-3 border border-transparent px-3 py-2 transition-colors hover:border-border hover:bg-card', !item.enabled && 'opacity-55')}>
                 {item.icon ? (

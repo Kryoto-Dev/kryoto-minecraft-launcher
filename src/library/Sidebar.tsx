@@ -25,13 +25,13 @@ export function Sidebar({ instances, selected, onSelect }: { instances: Instance
         onClick={() => onSelect(null)}
         aria-current={selected === null}
         className={cn(
-          'kryo-pill flex h-9 items-center gap-2.5 px-4 text-[11px] font-bold uppercase tracking-[0.2em] transition-colors',
+          'kryo-pill flex h-9 shrink-0 items-center gap-2.5 px-4 text-[11px] font-bold uppercase tracking-[0.2em] transition-colors',
           selected === null ? 'bg-primary text-primary-foreground' : 'border border-border text-muted-foreground hover:border-foreground hover:text-foreground',
         )}
       >
         <Home className="size-3.5" /> Home
       </button>
-      <label className="kryo-pill flex h-9 items-center gap-2 border border-border px-3 text-xs focus-within:border-foreground">
+      <label className="kryo-pill flex h-9 shrink-0 items-center gap-2 border border-border px-3 text-xs focus-within:border-foreground">
         <Search className="size-3.5 text-muted-foreground" />
         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search instances" className="min-w-0 grow bg-transparent text-xs outline-none placeholder:text-muted-foreground" />
       </label>
