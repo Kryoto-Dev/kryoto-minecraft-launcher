@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { getCurrentWindow } from '@tauri-apps/api/window'
-import { KryoMark } from '@/ui/ascii/KryoMark'
+import { CornerMark } from '@/ui/ascii/KryoMark'
 import { closeWindow, isTauri, isWindowsHost, minimizeWindow, toggleMaximize, useWindowState } from '@/lib/window'
 import { cn } from '@/lib/utils'
 
@@ -10,10 +10,12 @@ import { cn } from '@/lib/utils'
  * the window buttons. Double-click the empty part to maximize.
  */
 export function TitleBar({ right }: { right?: ReactNode }) {
+  /** The logo's light hops each time the pointer comes over it. */
+  const [hovers, setHovers] = useState(0)
   return (
     <header className="relative z-50 flex h-9 shrink-0 select-none items-stretch border-b border-border bg-background">
-      <div data-maximize className="drag flex items-center gap-3 pl-3.5 pr-2">
-        <KryoMark className="pointer-events-none h-3.5" />
+      <div data-maximize className="drag flex items-center gap-2.5 pl-2.5 pr-2" onPointerEnter={() => setHovers((n) => n + 1)}>
+        <CornerMark hovers={hovers} className="pointer-events-none h-7" />
         <span className="pointer-events-none text-[10px] uppercase tracking-[0.25em] text-muted-foreground">Minecraft Launcher</span>
       </div>
       <div data-maximize className="drag grow" />

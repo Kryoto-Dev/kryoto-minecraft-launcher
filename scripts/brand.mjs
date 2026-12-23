@@ -1,14 +1,14 @@
 // Render Kryoto Minecraft Launcher's brand files from code: `pnpm brand`.
 //
-// Kryoto Desktop's scripts/brand.mjs, with one change: where Desktop puts the
-// K// on a screen, the launcher prints it on the front of a grass block. Same
-// tile and mark (src/ui/ascii/mark.ts, traced from kryo.to's); the block's
+// Kryoto Desktop's scripts/brand.mjs, with one change: where Desktop draws
+// the logo's icon alone, the launcher prints it on the front of a grass block.
+// The logo comes from src/ui/logo, the same grid the app draws; the block's
 // green top is what tells it apart from Desktop and Forge at every size,
 // down to the taskbar's. Writes:
 //
 //   src-tauri/icons/       icon.png, 32x32.png, 128x128.png, 128x128@2x.png, icon.ico
 //   src-tauri/installer/   header.bmp (150x57), sidebar.bmp (164x314)
-//   docs/logo.png          the mark for the README
+//   docs/logo.png          the icon for the README
 //
 // Deterministic: same code in, same pixels out.
 
@@ -16,8 +16,7 @@ import sharp from 'sharp'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { asciiSvg, gridSize, WORDMARK } from '../src/ui/ascii/cells.ts'
-import { MARK_H, MARK_PATH, MARK_W } from '../src/ui/ascii/mark.ts'
+import { icon as iconGrid, toPaths, word } from '../src/ui/logo/scenes.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const icons = path.join(root, 'src-tauri', 'icons')
@@ -25,8 +24,9 @@ const installer = path.join(root, 'src-tauri', 'installer')
 const docs = path.join(root, 'docs')
 for (const d of [icons, installer, docs]) mkdirSync(d, { recursive: true })
 
-const INK = '#ededed'
-const TILE = '#0a0a0a'
+const INK = '#f5f5f5'
+const TILE = '#0b0b0b'
+const ICON_PATH = toPaths(iconGrid()).ink
 
 /** The block: an isometric cube's outline as a double line, and its top face. */
 function block(cx, cy, r, t, gap, ink = INK, opacity = 1) {
@@ -84,7 +84,7 @@ function dim(hex, f) {
 /**
  * A grass block in isometric view, N x N pixels to a face, around (cx, cy)
  * with `r` from the centre to each corner. Each face is drawn in a unit square
- * mapped onto it, so the K// printed on the left face lies flat on it.
+ * mapped onto it, so the logo printed on the left face lies flat on it.
  */
 function grassBlock(cx, cy, r, { mark = true, outline = 0 } = {}) {
   const c = Math.cos(Math.PI / 6) * r
@@ -108,14 +108,10 @@ function grassBlock(cx, cy, r, { mark = true, outline = 0 } = {}) {
     out += `<g transform="matrix(${f.m.join(' ')})">${rects}</g>`
   }
   if (mark) {
-    // On the left face, below the grass: the mark and its shadow a pixel down-right.
-    const w = 0.78
-    const k = w / MARK_W
-    const h = MARK_H * k
-    const x = (1 - w) / 2
-    const y = 0.36 + (0.6 - h) / 2
+    // On the left face, below the grass.
+    const w = 0.66
     const left = faces[1].m.join(' ')
-    out += `<g transform="matrix(${left})"><path transform="translate(${x + 0.035} ${y + 0.035}) scale(${k})" d="${MARK_PATH}" fill="#000" fill-opacity="0.45"/><path transform="translate(${x} ${y}) scale(${k})" d="${MARK_PATH}" fill="#f4f4f4"/></g>`
+    out += `<g transform="matrix(${left})"><path transform="translate(${(1 - w) / 2} 0.27) scale(${w / 14})" d="${ICON_PATH}" fill="${INK}"/></g>`
   }
   if (outline) {
     const hex = [
@@ -145,18 +141,19 @@ function iconSvg(size) {
 
 /**
  * Taskbar and tray sizes: the block alone, filling the square, so it is the
- * green block beside Desktop's and Forge's K// rather than a third K//. The
- * mark comes back at 32 px, where it can be read.
+ * green block beside Desktop's and Forge's logo rather than a third one. The
+ * logo comes back above 48 px, where it can be read.
  */
 async function smallIcon(size) {
   const S = 512
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}" viewBox="0 0 ${S} ${S}">${grassBlock(S / 2, S / 2, S * 0.5, { mark: size >= 32, outline: S * 0.02 })}</svg>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}" viewBox="0 0 ${S} ${S}">${grassBlock(S / 2, S / 2, S * 0.5, { mark: false, outline: S * 0.02 })}</svg>`
   return sharp(Buffer.from(svg)).resize(size, size, { kernel: 'lanczos3' }).png({ compressionLevel: 9 }).toBuffer()
 }
 
 const icon = (size) => (size <= 48 ? smallIcon(size) : sharp(Buffer.from(iconSvg(size))).png({ compressionLevel: 9 }).toBuffer())
-const markArt = (width) =>
-  sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${MARK_W} ${MARK_H}" width="${width}" height="${Math.round((MARK_H * width) / MARK_W)}"><path d="${MARK_PATH}" fill="${INK}"/></svg>`))
+/** The wordmark, two whole pixels to its unit: 88 x 22. */
+const wordArt = () =>
+  sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 11" width="88" height="22" shape-rendering="crispEdges"><path d="${toPaths(word()).ink}" fill="${INK}"/></svg>`))
     .png()
     .toBuffer()
 
@@ -214,14 +211,6 @@ async function bmp(pngBuffer) {
   return Buffer.concat([header, pixels])
 }
 
-async function art(lines, width, color = INK) {
-  const g = gridSize(lines)
-  return sharp(Buffer.from(asciiSvg(lines, { color })))
-    .resize({ width, height: Math.round((g.height * width) / g.width), fit: 'fill' })
-    .png()
-    .toBuffer()
-}
-
 const write = (file, buf) => {
   writeFileSync(file, buf)
   console.log(`${path.relative(root, file)}  ${(buf.length / 1024).toFixed(1)} KB`)
@@ -247,11 +236,11 @@ write(path.join(docs, 'logo.png'), await icon(256))
   }
   const backdrop = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="${TILE}"/>${field}<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${TILE}" stop-opacity="0"/><stop offset="0.6" stop-color="${TILE}" stop-opacity="0.6"/><stop offset="1" stop-color="${TILE}" stop-opacity="1"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#g)"/></svg>`
   const mark = await sharp(await icon(120)).png().toBuffer()
-  const words = await art(WORDMARK, 118)
+  const words = await wordArt()
   const sidebar = await sharp(Buffer.from(backdrop))
     .composite([
       { input: mark, top: 44, left: 22 },
-      { input: words, top: H - 58, left: 23 },
+      { input: words, top: H - 58, left: 38 },
     ])
     .png()
     .toBuffer()
@@ -260,7 +249,7 @@ write(path.join(docs, 'logo.png'), await icon(256))
 {
   const W = 150
   const H = 57
-  const mark = await markArt(80)
+  const mark = await wordArt()
   const header = await sharp({ create: { width: W, height: H, channels: 3, background: TILE } })
     .composite([{ input: mark, gravity: 'centre' }])
     .png()

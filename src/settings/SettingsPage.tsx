@@ -204,7 +204,7 @@ function AboutPane() {
   return (
     <>
       <section className="grid justify-items-center gap-4 py-4 text-center">
-        <KryoMark className="h-8" />
+        <KryoMark className="h-14" />
         <div className="grid gap-1">
           <h2 className="text-sm font-bold uppercase tracking-[0.25em]">Kryoto Minecraft Launcher</h2>
           <Caption>Version {info.version} · {info.platform}</Caption>
