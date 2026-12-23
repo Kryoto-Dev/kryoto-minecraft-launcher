@@ -132,6 +132,6 @@ Keep `@tauri-apps/api` and `@tauri-apps/cli` on the same minor version as the `t
 ## Shared files
 
 Files listed in `shared.json` are committed copies from `kryoto-desktop/src` (the UI
-primitives, the K// mark, the native bridge), as Kryoto Mobile keeps them. Change them in
+primitives, the logo, the native bridge), as Kryoto Mobile keeps them. Change them in
 Desktop, then `pnpm sync:shared` here; `pnpm build` fails if a copy was edited in this repo.
 `src/styles.css` is Desktop's with its Desktop-only parts removed.

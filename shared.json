@@ -8,7 +8,13 @@
     "lib/setting-anchor.ts",
     "ui/Matrix.tsx",
     "ui/dialog-focus.ts",
-    "ui/index.tsx"
+    "ui/index.tsx",
+    "lib/motion.ts",
+    "ui/ascii/KryoMark.tsx",
+    "ui/logo/LogoMotion.tsx",
+    "ui/logo/engine.mjs",
+    "ui/logo/scenes.d.mts",
+    "ui/logo/scenes.mjs"
   ],
   "paths": [
     "env.d.ts",
@@ -28,8 +34,11 @@
     "ui/dialog-focus.ts",
     "ui/index.tsx",
     "ui/ascii/KryoMark.tsx",
-    "ui/ascii/cells.ts",
-    "ui/ascii/mark.ts"
+    "lib/motion.ts",
+    "ui/logo/LogoMotion.tsx",
+    "ui/logo/engine.mjs",
+    "ui/logo/scenes.d.mts",
+    "ui/logo/scenes.mjs"
   ],
   "hashes": {
     "env.d.ts": "32949946d8f0d36d3ebf563ceb53ac873326dbb5cea961da871a0802cceeced2",
@@ -48,8 +57,11 @@
     "ui/Matrix.tsx": "ef6aec254b9f0f55a79f5f262d5385e3a38a1e9a79425fb1db054dce1f84bf48",
     "ui/dialog-focus.ts": "98e61acfc21dccce06f64ef821afb5c1155aafcbb245f54380980932b526e49c",
     "ui/index.tsx": "a0d549a105f89eca153649892704faa0d76599cb112e8c8ff236a28f0ad897fa",
-    "ui/ascii/KryoMark.tsx": "b140058f954d183cb5d3352a5a913a13d02e0df04f159a4911d0380b390c07f5",
-    "ui/ascii/cells.ts": "2c5fb27c8d415069008424e7d73138304549ee5e8ef8d64c25ef232cd5dc7313",
-    "ui/ascii/mark.ts": "04fee16f1bc5fc8e86ee416b3666e400dd3e9b769c935f57044613cfadb4fdde"
+    "ui/ascii/KryoMark.tsx": "04343ab00ae755b6e8660950edf24af2f489498fd9ffb99636f8382a7f0e2c26",
+    "lib/motion.ts": "cd21cc7d7a4f090f898a5782feb05aa82bd6c8ca9e9b08c36b120ffd3108232c",
+    "ui/logo/LogoMotion.tsx": "50a88113d089d7ed666df967414eac31ebd33a6e5f0a1ba16fcf9f8652d1f7a3",
+    "ui/logo/engine.mjs": "53e2018fa5f0b5dfc5cbce6d5560a5df844c756b0cb24c47f763a909558c9ec8",
+    "ui/logo/scenes.d.mts": "ffcece5ee3a97be7272ad9ee734d743ce8bd4d6c8957b173ad746262f23db11c",
+    "ui/logo/scenes.mjs": "ddbf120ffa592ca557c6249247e4442f0c826a0417d82528d29d90eb6af57f03"
   }
 }

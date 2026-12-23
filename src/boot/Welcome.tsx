@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ArrowRight, Layers, Plus } from '@/ui/pixel-icons'
 import { Button, Caption, inputCls } from '@/ui'
-import { KryoMark } from '@/ui/ascii/KryoMark'
+import { LogoMotion, SCENES } from '@/ui/logo/LogoMotion'
 import { BlockIcon } from '@/ui/BlockIcon'
 import { api, type VersionList } from '@/lib/api'
 import { errorText } from '@/lib/bridge'
@@ -33,7 +33,8 @@ export function Welcome({ versions, onInstall, onBrowse, onSkip }: { versions: V
         <div className="grid justify-items-center gap-5">
           <div className="flex items-center gap-4">
             <BlockIcon name="grass" className="size-14" build glint />
-            <KryoMark mode="reveal" className="h-7" />
+            {/* The word's own box, which the icon it unfolds from stands a little out of. */}
+            <LogoMotion scene={SCENES.unfold} stage={{ W: 150, H: 50, S: 2, s: 2 }} view={[31, 14, 88, 22]} unit={2} title="kryo.to" />
           </div>
           <div className="grid gap-2">
             <h1 className="text-2xl font-bold">Minecraft, every version</h1>
