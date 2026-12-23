@@ -3,6 +3,11 @@
 ## WIP
 
 - A new logo: the launcher wears the new kryo.to logo on its grass block, in the title bar, on the first screen, in About and in the installer.
+- Home scrolls and the sidebar keeps its shape when you have many instances.
+- If a new instance or modpack can't be installed, the launcher tells you why.
+- Starting without internet says so, and tries again when you are back online.
+- The first screen warns you when your name belongs to a paid Minecraft account, which play.kryo.to turns away.
+- With reduced motion on, blocks are drawn whole.
 
 ## 0.1.6
 
