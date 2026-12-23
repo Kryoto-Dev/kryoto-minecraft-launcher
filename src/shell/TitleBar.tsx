@@ -20,7 +20,7 @@ export function TitleBar({ right }: { right?: ReactNode }) {
       </div>
       <div data-maximize className="drag grow" />
       <div className="no-drag flex items-center gap-1.5 pr-2">{right}</div>
-      {isTauri() ? <WindowControls /> : null}
+      {isTauri() || new URLSearchParams(location.search).has('shots') ? <WindowControls /> : null}
     </header>
   )
 }

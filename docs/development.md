@@ -24,6 +24,12 @@ The details behind the README's quick start.
 5. **Watching.** Output is read line by line; Mojang's log4j XML events become plain lines.
    A bad exit is explained from the log (wrong Java, memory, graphics driver, a broken mod).
 
+## The README's pictures
+
+`node scripts/screenshots.mjs --game "$env:APPDATA\to.kryo.minecraft"` takes all eight again while
+`pnpm dev` runs. The baby mobs come from the game installed there (26.1 or newer); without
+`--game` the two pictures of them (home, baby-mobs) are left as they are.
+
 ## Data folder
 
 `%APPDATA%\to.kryo.minecraft` (`to.kryo.minecraft.dev` for debug builds). The layout is the

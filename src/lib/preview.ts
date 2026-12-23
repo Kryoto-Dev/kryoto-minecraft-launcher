@@ -1,4 +1,4 @@
-import type { AppInfo, ContentItem, GameState, Instance, LogLine, Profiles, Settings, Task, VersionList } from '@/lib/api'
+import type { AppInfo, ContentItem, GameState, Instance, LogLine, Mob, ModrinthResult, Profiles, Settings, Task, VersionList } from '@/lib/api'
 
 /**
  * `pnpm dev` in a plain browser: the native commands answered with sample
@@ -25,6 +25,11 @@ export const previewBus = {
 const now = () => Math.floor(Date.now() / 1000)
 const day = 86400
 
+/** `?shots`: what the README's pictures show (scripts/screenshots.mjs). */
+const SHOTS = new URLSearchParams(location.search).has('shots')
+/** Baby mobs read from an installed game: the script puts them here. */
+const shotMobs = () => (window as unknown as { __KRYOTO_MOBS__?: Mob[] }).__KRYOTO_MOBS__ ?? []
+
 const info: AppInfo = { version: __APP_VERSION__, dataDir: 'C:\\Users\\you\\AppData\\Roaming\\to.kryo.minecraft', platform: 'windows-x86_64', totalMemoryMb: 16384 }
 
 let settings: Settings = {
@@ -46,12 +51,12 @@ let settings: Settings = {
 }
 
 const overrides = { javaPath: null, memoryMb: null, jvmArgs: null, width: null, height: null, fullscreen: null }
-let instances: Instance[] = new URLSearchParams(location.search).get('empty') === '1' ? [] : [
+let instances: Instance[] = new URLSearchParams(location.search).get('empty') === '1' ? [] : ([
   { id: 'survival', name: 'Survival', gameVersion: '26.3', loader: { kind: 'vanilla', version: null }, launchVersion: '26.3', versionType: 'release', installed: true, created: now() - 40 * day, lastPlayed: now() - 3600, playSeconds: 152_000, icon: 'grass', overrides },
   { id: 'sodium-fabric', name: 'Fabric 1.21.1', gameVersion: '1.21.1', loader: { kind: 'fabric', version: '0.20.1' }, launchVersion: 'fabric-loader-0.20.1-1.21.1', versionType: 'release', installed: true, created: now() - 20 * day, lastPlayed: now() - 2 * day, playSeconds: 30_000, icon: 'diamond', overrides },
   { id: 'all-the-mods', name: 'Forge 1.20.1', gameVersion: '1.20.1', loader: { kind: 'forge', version: '1.20.1-47.4.0' }, launchVersion: null, versionType: 'release', installed: false, created: now() - 2 * day, lastPlayed: null, playSeconds: 0, icon: 'redstone', overrides },
   { id: 'beta', name: 'Beta 1.7.3', gameVersion: 'b1.7.3', loader: { kind: 'vanilla', version: null }, launchVersion: 'b1.7.3', versionType: 'old_beta', installed: true, created: now() - 9 * day, lastPlayed: now() - 9 * day, playSeconds: 4_000, icon: 'sand', overrides },
-]
+] satisfies Instance[] as Instance[]).map((i) => (SHOTS && i.id === 'sodium-fabric' ? { ...i, name: 'Fabric 26.3', gameVersion: '26.3', launchVersion: 'fabric-loader-0.20.1-26.3' } : i))
 
 let profiles: Profiles = { profiles: [{ id: 'b50ad385829d3141a2167e7d7539ba7f', name: 'Steve', added: now() }], active: 'b50ad385829d3141a2167e7d7539ba7f' }
 if (!settings.firstRunDone) profiles = { profiles: [], active: null }
@@ -67,11 +72,31 @@ const versions: VersionList = (() => {
   return { latestRelease: '26.3', latestSnapshot: '26.4-snapshot-5', versions: v }
 })()
 
-let tasks: Task[] = []
+const shotTask = (title: string, bytes: number, ago: number): Task => ({ id: title, title, instance: 'sodium-fabric', stage: 'Done', state: 'done', doneBytes: bytes, totalBytes: bytes, doneFiles: 1, totalFiles: 1, speed: 0, downloaded: bytes, error: null, started: now() - ago - 4, finished: now() - ago, retry: null })
+let tasks: Task[] = !SHOTS ? [] : [
+  shotTask('Installing Fabric 26.3', 3_700_000, 900),
+  shotTask('Adding Sodium', 1_918_734, 700),
+  shotTask('Adding Iris Shaders', 3_233_440, 660),
+  shotTask('Adding Lithium', 924_614, 620),
+  shotTask('Adding Mod Menu', 864_145, 590),
+  { ...shotTask('Installing Forge 1.12.2', 268_000_000, 0), id: 'forge', instance: null, stage: 'Libraries', state: 'running', doneBytes: 112_000_000, downloaded: 112_000_000, doneFiles: 176, totalFiles: 420, speed: 18_000_000, finished: null },
+]
 const games: Record<string, GameState> = {}
 const logs: Record<string, LogLine[]> = {}
 
-const content: Record<string, ContentItem[]> = {
+const shotMod = (id: string, icon: string, name: string, version: string, file: string, size: number, authors: string, description: string): ContentItem => ({
+  file, kind: 'mod', name, version, description, authors, enabled: true, size, modified: now(), icon: `https://cdn.modrinth.com/data/${id}/${icon}`,
+  source: { projectId: id, versionId: id, title: name, iconUrl: `https://cdn.modrinth.com/data/${id}/${icon}`, versionNumber: version },
+})
+const SHOT_MODS = [
+  shotMod('P7dR8mSH', 'icon.png', 'Fabric API', '0.170.0+26.3', 'fabric-api-0.170.0+26.3.jar', 1_838_256, 'FabricMC', 'Lightweight and modular API providing common hooks and intercompatibility measures utilized by mods using the Fabric toolchain.'),
+  shotMod('YL57xq9U', '18d0e7f076d3d6ed5bedd472b853909aac5da202_96.webp', 'Iris Shaders', '1.12.3+mc26.3', 'iris-fabric-1.12.3+mc26.3.jar', 3_233_440, 'coderbot', 'A modern shader pack loader for Minecraft intended to be compatible with existing OptiFine shader packs'),
+  shotMod('gvQqBUqZ', 'bcc8686c13af0143adf4285d741256af824f70b7_96.webp', 'Lithium', '0.26.6', 'lithium-fabric-0.26.6+mc26.3.jar', 924_614, 'jellysquid3', 'No-compromises game logic optimization mod, useful for both single-player games and multi-player servers.'),
+  shotMod('mOgUt4GM', '5a20ed1450a0e1e79a1fe04e61bb4e5878bf1d20.png', 'Mod Menu', '21.0.3', 'modmenu-21.0.3.jar', 864_145, 'Prospector', 'Adds a mod menu to view the list of mods you have installed.'),
+  shotMod('AANobbMI', '295862f4724dc3f78df3447ad6072b2dcd3ef0c9_96.webp', 'Sodium', '0.9.4+mc26.3', 'sodium-fabric-0.9.4+mc26.3.jar', 1_918_734, 'jellysquid3', 'A high-performance rendering engine replacement for Minecraft, which greatly improves frame rates and reduces micro-stutter.'),
+]
+
+const content: Record<string, ContentItem[]> = SHOTS ? { 'sodium-fabric:mod': SHOT_MODS } : {
   'sodium-fabric:mod': [
     { file: 'sodium-fabric-0.8.13+mc1.21.1.jar', kind: 'mod', name: 'Sodium', version: '0.8.13+mc1.21.1', description: 'The fastest and most compatible rendering optimization mod for Minecraft.', authors: 'JellySquid, IMS', enabled: true, size: 1_300_000, modified: now(), icon: null, source: null },
     { file: 'lithium-fabric-0.15.jar', kind: 'mod', name: 'Lithium', version: '0.15.0', description: 'No-compromises game logic optimization.', authors: 'jellysquid3', enabled: true, size: 700_000, modified: now(), icon: null, source: null },
@@ -241,8 +266,15 @@ export async function previewCall<T>(command: string, args: Record<string, unkno
       return r(true)
     case 'modpack_check':
       return r(String(args.path).toLowerCase().endsWith('.mrpack'))
+    case 'mobs_available':
+      if (!shotMobs().length) throw 'No installed version has baby mobs yet.'
+      return r(shotMobs().map(({ id, name, mean, gait }) => ({ id, name, mean, gait, variants: [id] })))
+    case 'mobs_load':
+      return r((args.wanted as [string, string][]).map(([id]) => shotMobs().find((m) => m.id === id)!))
     case 'modrinth_search':
     case 'curseforge_search':
+      // The pictures show Modrinth's own answer, as the app does.
+      if (SHOTS && command === 'modrinth_search') return r((await (await fetch(`https://api.modrinth.com/v2/search?limit=10&facets=${encodeURIComponent('[["project_type:mod"],["categories:fabric"],["versions:26.3"]]')}`)).json()) as ModrinthResult)
       return r({
         hits: ['Sodium', 'Iris Shaders', 'Lithium', 'Mod Menu', 'Fabric API', 'Xaero\'s Minimap'].map((title, i) => ({
           project_id: `p${i}`,
