@@ -208,6 +208,8 @@ export async function previewCall<T>(command: string, args: Record<string, unkno
       return r(null)
     case 'profiles_list':
       return r(profiles)
+    case 'profile_name_owned':
+      return r(String(args.name).toLowerCase() === 'notch')
     case 'profile_add': {
       const name = args.name as string
       if (!/^[A-Za-z0-9_]{3,16}$/.test(name)) throw 'A name is 3 to 16 letters, numbers or _.'
@@ -262,7 +264,7 @@ export async function previewCall<T>(command: string, args: Record<string, unkno
       await new Promise((r2) => setTimeout(r2, 900))
       return r([args.title])
     case 'modpack_pick':
-      return r('C:\Users\you\Downloads\Friends SMP.mrpack')
+      return r('C:\\Users\\you\\Downloads\\Friends SMP.mrpack')
     case 'modpack_import': {
       const created: Instance = { id: `i${Date.now()}`, name: 'Friends SMP', gameVersion: '1.21.1', versionType: 'release', loader: { kind: 'fabric', version: '0.16.10' }, icon: null, launchVersion: null, installed: false, created: now(), lastPlayed: null, playSeconds: 0, overrides }
       instances = [...instances, created]

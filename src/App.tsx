@@ -110,6 +110,13 @@ function Shell() {
       .catch((e) => setVersionsError(errorText(e)))
   }, [])
   useEffect(() => loadVersions(false), [loadVersions])
+  // A first start without internet: ask again as soon as there is some.
+  useEffect(() => {
+    if (!versionsError || versions) return
+    const again = () => loadVersions(false)
+    window.addEventListener('online', again)
+    return () => window.removeEventListener('online', again)
+  }, [versionsError, versions, loadVersions])
 
   // Minimize while playing, if asked to; say so when a game stops badly.
   // One listener for the app's life: the instance list changes as a game
@@ -148,7 +155,29 @@ function Shell() {
     setSelected(id)
     setTab('play')
   }
-  const newInstance = (initial?: string) => setCreating({ initial })
+  // Without the list there is nothing to pick from: Versions says why and has Try again.
+  const newInstance = (initial?: string) => {
+    if (!versions && versionsError) setTab('versions')
+    else setCreating({ initial })
+  }
+  // New instances and modpacks install on their own, with nobody waiting for
+  // the answer: say so when one fails, wherever the player is by then.
+  const [installing, setInstalling] = useState<string[]>([])
+  useEffect(() => {
+    for (const id of installing) {
+      const mine = tasks.filter((t) => t.instance === id)
+      const last = mine[mine.length - 1]
+      const instance = instances?.find((i) => i.id === id)
+      if (!last || last.state === 'running') continue
+      if (last.state === 'done' && !instance?.installed) continue
+      setInstalling((list) => list.filter((i) => i !== id))
+      if (last.state !== 'failed') continue
+      toast(`${instance?.name ?? last.title} couldn't be installed. ${last.error ?? ''}`.trim(), 'error', {
+        key: `install-${id}`,
+        action: { label: 'Show downloads', run: () => setTab('downloads') },
+      })
+    }
+  }, [installing, tasks, instances])
   const working = tasks.filter((t) => t.state === 'running').length
 
   // A Modrinth modpack becomes an instance; its mods download, then the game.
@@ -159,6 +188,7 @@ function Shell() {
       const created = await api.importModpack(file)
       await live.refreshInstances()
       if (!settings.firstRunDone) void saveSettings({ firstRunDone: true })
+      setInstalling((list) => [...list, created.id])
       setSelected(created.id)
       setTab('play')
       toast(`Importing ${created.name}. Its mods download first, then Minecraft.`)
@@ -208,6 +238,8 @@ function Shell() {
         <main className="min-h-0 grow">
           <Welcome
             versions={versions}
+            versionsError={versionsError}
+            onRetry={() => loadVersions(false)}
             onInstall={(v) => newInstance(v)}
             onBrowse={() => {
               void saveSettings({ firstRunDone: true })
@@ -268,6 +300,7 @@ function Shell() {
           onClose={() => setCreating(null)}
           onCreated={(i) => {
             setCreating(null)
+            setInstalling((list) => [...list, i.id])
             if (!settings.firstRunDone) void saveSettings({ firstRunDone: true })
             openInstance(i.id)
           }}
