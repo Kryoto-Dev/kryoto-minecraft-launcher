@@ -128,8 +128,8 @@ function ProfilesPane({ onAddProfile }: { onAddProfile: () => void }) {
       </Section>
       <Section title="What a profile can do">
         <p className="text-[11px] leading-relaxed text-muted-foreground">
-          Singleplayer, LAN, and servers that run in offline mode, like play.kryo.to, under any name. Your worlds and a server's inventory follow the name. Servers that check
-          Microsoft accounts, Realms and skins aren't available.
+          Singleplayer and LAN under any name, and servers that run in offline mode, like play.kryo.to, under a name no paid Minecraft account uses. Your worlds and a
+          server's inventory follow the name. Servers that check Microsoft accounts, Realms and skins aren't available.
         </p>
       </Section>
     </>

@@ -73,9 +73,12 @@ export function OwnedNameNote({ name }: { name: string }) {
   )
 }
 
-/** A new profile: the name to play under. `first`: asked when a game starts and there is none yet. */
-export function ProfileDialog({ onClose, onAdded, first = false }: { onClose: () => void; onAdded?: () => void; first?: boolean }) {
-  const [name, setName] = useState('')
+/**
+ * Typing the name of a new profile, wherever it is asked for: what is typed,
+ * whether it can be a name, and the one warning about a paid account's name.
+ */
+export function useNewProfile(onAdded: (profile: Profile) => void) {
+  const [name, setNameState] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [checking, setChecking] = useState(false)
   // The name last found to belong to a paid account; adding it again is the player's choice.
@@ -96,13 +99,25 @@ export function ProfileDialog({ onClose, onAdded, first = false }: { onClose: ()
     try {
       const profile = await api.addProfile(name)
       await live.refreshProfiles()
-      toast(`Playing as ${profile.name}.`)
-      onClose()
-      onAdded?.()
+      onAdded(profile)
     } catch (e) {
       setError(errorText(e))
     }
   }
+  const setName = (typed: string) => {
+    setNameState(typed.replace(/\s/g, ''))
+    setError(null)
+  }
+  return { name, setName, error, warned, ready: valid && !checking, add }
+}
+
+/** A new profile: the name to play under. `first`: asked when a game starts and there is none yet. */
+export function ProfileDialog({ onClose, onAdded, first = false }: { onClose: () => void; onAdded?: () => void; first?: boolean }) {
+  const { name, setName, error, warned, ready, add } = useNewProfile((profile) => {
+    toast(`Playing as ${profile.name}.`)
+    onClose()
+    onAdded?.()
+  })
   return (
     <Modal
       title={first ? "Your name in game" : "New profile"}
@@ -110,7 +125,7 @@ export function ProfileDialog({ onClose, onAdded, first = false }: { onClose: ()
       footer={
         <>
           <Button onClick={onClose}>Cancel</Button>
-          <Button variant="primary" disabled={!valid || checking} onClick={() => void add()}>
+          <Button variant="primary" disabled={!ready} onClick={() => void add()}>
             {warned ? 'Use it anyway' : first ? 'Save and play' : 'Add profile'}
           </Button>
         </>
@@ -124,11 +139,8 @@ export function ProfileDialog({ onClose, onAdded, first = false }: { onClose: ()
             autoFocus
             value={name}
             maxLength={16}
-            onChange={(e) => {
-              setName(e.target.value.replace(/\s/g, ''))
-              setError(null)
-            }}
-            onKeyDown={(e) => e.key === 'Enter' && valid && !checking && void add()}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && ready && void add()}
             placeholder="Steve"
             className={inputCls}
           />

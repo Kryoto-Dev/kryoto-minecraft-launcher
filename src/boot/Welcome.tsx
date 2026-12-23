@@ -1,31 +1,35 @@
-import { useState } from 'react'
-import { ArrowRight, Layers, Plus } from '@/ui/pixel-icons'
+import { ArrowRight, Layers, Plus, RotateCw } from '@/ui/pixel-icons'
 import { Button, Caption, inputCls } from '@/ui'
 import { LogoMotion, SCENES } from '@/ui/logo/LogoMotion'
 import { BlockIcon } from '@/ui/BlockIcon'
-import { api, type VersionList } from '@/lib/api'
-import { errorText } from '@/lib/bridge'
-import { activeProfile, live, useProfiles } from '@/lib/store'
+import type { VersionList } from '@/lib/api'
+import { activeProfile, useProfiles } from '@/lib/store'
 import { cn } from '@/lib/utils'
+import { OwnedNameNote, useNewProfile } from '@/profiles/Profiles'
 
 /**
  * The first start: a name to play under, then something to play. Two steps,
  * both skippable, and never shown again once done.
  */
-export function Welcome({ versions, onInstall, onBrowse, onSkip }: { versions: VersionList | null; onInstall: (version: string) => void; onBrowse: () => void; onSkip: () => void }) {
+export function Welcome({
+  versions,
+  versionsError,
+  onRetry,
+  onInstall,
+  onBrowse,
+  onSkip,
+}: {
+  versions: VersionList | null
+  versionsError: string | null
+  onRetry: () => void
+  onInstall: (version: string) => void
+  onBrowse: () => void
+  onSkip: () => void
+}) {
   const profiles = useProfiles()
   const profile = activeProfile(profiles)
-  const [name, setName] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const valid = /^[A-Za-z0-9_]{3,16}$/.test(name)
-  const add = async () => {
-    try {
-      await api.addProfile(name)
-      await live.refreshProfiles()
-    } catch (e) {
-      setError(errorText(e))
-    }
-  }
+  // The step after the name shows by itself once there is a profile.
+  const { name, setName, error, warned, ready, add } = useNewProfile(() => {})
 
   return (
     <div className="grid h-full place-items-center overflow-y-auto p-8">
@@ -51,17 +55,15 @@ export function Welcome({ versions, onInstall, onBrowse, onSkip }: { versions: V
                 value={name}
                 maxLength={16}
                 placeholder="Steve"
-                onChange={(e) => {
-                  setName(e.target.value.replace(/\s/g, ''))
-                  setError(null)
-                }}
-                onKeyDown={(e) => e.key === 'Enter' && valid && void add()}
+                onChange={(e) => setName(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && ready && void add()}
                 className={cn(inputCls, 'h-12 text-center text-sm')}
               />
-              <Button variant="primary" size="lg" disabled={!valid} onClick={() => void add()} aria-label="Continue">
-                <ArrowRight className="size-4" />
+              <Button variant="primary" size="lg" disabled={!ready} onClick={() => void add()} aria-label={warned ? 'Use it anyway' : 'Continue'}>
+                {warned ? 'Use it anyway' : <ArrowRight className="size-4" />}
               </Button>
             </div>
+            {warned ? <OwnedNameNote name={name} /> : null}
             <p className={cn('text-[11px] leading-relaxed', error ? 'text-destructive' : 'text-muted-foreground')}>
               {error ?? '3 to 16 letters, numbers or _. You play singleplayer and offline-mode servers, like play.kryo.to.'}
             </p>
@@ -75,9 +77,20 @@ export function Welcome({ versions, onInstall, onBrowse, onSkip }: { versions: V
                   <Plus className="size-4" /> Minecraft {versions.latestRelease}
                 </Button>
               ) : null}
-              <Button size="lg" onClick={onBrowse}>
-                <Layers className="size-4" /> Pick another version
-              </Button>
+              {!versions && versionsError ? (
+                <>
+                  <p role="alert" className="text-xs leading-relaxed text-destructive">
+                    {versionsError}
+                  </p>
+                  <Button size="lg" onClick={onRetry}>
+                    <RotateCw className="size-4" /> Try again
+                  </Button>
+                </>
+              ) : (
+                <Button size="lg" onClick={onBrowse}>
+                  <Layers className="size-4" /> Pick another version
+                </Button>
+              )}
             </div>
           </div>
         )}

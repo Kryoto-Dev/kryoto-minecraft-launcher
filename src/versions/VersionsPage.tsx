@@ -70,7 +70,7 @@ export function VersionsPage({ versions, error, onRefresh, onCreate }: { version
               { value: 'old', label: `Beta & Alpha ${counts.old || ''}`.trim() },
             ]}
           />
-          <label className="kryo-pill ml-auto flex h-9 w-56 items-center gap-2 border border-border px-3 focus-within:border-foreground">
+          <label className="kryo-pill ml-auto flex h-9 min-w-0 max-w-56 grow basis-32 items-center gap-2 border border-border px-3 focus-within:border-foreground">
             <Search className="size-3.5 text-muted-foreground" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a version" className="min-w-0 grow bg-transparent text-xs outline-none placeholder:text-muted-foreground" />
             {query ? (
@@ -123,7 +123,7 @@ export function VersionsPage({ versions, error, onRefresh, onCreate }: { version
 function VersionPanel({ version, onCreate }: { version: VersionRow; onCreate: () => void }) {
   const [details, setDetails] = useState<VersionDetails | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [loaders, setLoaders] = useState<Partial<Record<LoaderKind, boolean>>>({})
+  const [loaders, setLoaders] = useState<Partial<Record<LoaderKind, boolean | null>>>({})
   useEffect(() => {
     let cancelled = false
     api
@@ -134,7 +134,8 @@ function VersionPanel({ version, onCreate }: { version: VersionRow; onCreate: ()
       api
         .loaderVersions(l.kind, version.id)
         .then((list) => !cancelled && setLoaders((s) => ({ ...s, [l.kind]: list.length > 0 })))
-        .catch(() => !cancelled && setLoaders((s) => ({ ...s, [l.kind]: false })))
+        // Not "no": nobody answered.
+        .catch(() => !cancelled && setLoaders((s) => ({ ...s, [l.kind]: null })))
     }
     return () => {
       cancelled = true
@@ -176,12 +177,13 @@ function VersionPanel({ version, onCreate }: { version: VersionRow; onCreate: ()
             const has = loaders[l.kind]
             return (
               <span key={l.kind} className={cn('kryo-pill flex h-7 items-center gap-1.5 border px-3 text-[10px] uppercase tracking-wider', has ? 'border-foreground/60 text-foreground' : 'border-border text-muted-foreground/60')}>
-                {has === undefined ? <Busy className="size-2.5" /> : has ? <CheckIcon className="size-3" /> : <X className="size-3" />}
+                {has === undefined ? <Busy className="size-2.5" /> : has === null ? null : has ? <CheckIcon className="size-3" /> : <X className="size-3" />}
                 {l.label}
               </span>
             )
           })}
         </div>
+        {Object.values(loaders).includes(null) ? <p className="text-[11px] text-muted-foreground">Some of them couldn't be checked. Is there an internet connection?</p> : null}
       </section>
 
       {notes.length ? (
