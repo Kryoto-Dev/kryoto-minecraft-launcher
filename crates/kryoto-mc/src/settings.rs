@@ -30,6 +30,11 @@ pub struct Settings {
     /// Leave out the mean ones (baby zombies, piglins, hoglins).
     pub friendly_only: bool,
     pub first_run_done: bool,
+    /// Update from the Kryoto Nodes when GitHub does not answer (Kryoto
+    /// Desktop's "Kryoto Nodes" setting).
+    pub use_nodes: bool,
+    /// The https address of a Kryoto Nodes directory; empty uses Kryoto's own.
+    pub nodes_directory_url: String,
 }
 
 impl Default for Settings {
@@ -50,6 +55,8 @@ impl Default for Settings {
             mob_count: 3,
             friendly_only: true,
             first_run_done: false,
+            use_nodes: true,
+            nodes_directory_url: String::new(),
         }
     }
 }

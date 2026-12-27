@@ -28,6 +28,10 @@ export type Settings = {
   mobCount: number
   friendlyOnly: boolean
   firstRunDone: boolean
+  /** Update from the Kryoto Nodes when GitHub does not answer. */
+  useNodes: boolean
+  /** A Kryoto Nodes directory's https address; empty uses Kryoto's own. */
+  nodesDirectoryUrl: string
 }
 
 export type VersionKind = 'release' | 'snapshot' | 'old_beta' | 'old_alpha'

@@ -8,6 +8,7 @@
 - Starting without internet says so, and tries again when you are back online.
 - The first screen warns you when your name belongs to a paid Minecraft account, which play.kryo.to turns away.
 - With reduced motion on, blocks are drawn whole.
+- When GitHub cannot be reached, the launcher can update from the Kryoto Nodes, kept by players with the Node keeper role. It checks every file, and installs only a release signed with its own key, as before. Settings > About > Kryoto Nodes turns it off.
 
 ## 0.1.6
 
