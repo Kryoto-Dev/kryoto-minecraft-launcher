@@ -48,6 +48,8 @@ let settings: Settings = {
   mobCount: 3,
   friendlyOnly: true,
   firstRunDone: new URLSearchParams(location.search).get('first') !== '1',
+  useNodes: true,
+  nodesDirectoryUrl: '',
 }
 
 const overrides = { javaPath: null, memoryMb: null, jvmArgs: null, width: null, height: null, fullscreen: null }

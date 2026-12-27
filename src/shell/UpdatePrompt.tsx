@@ -45,6 +45,7 @@ export function UpdatePrompt({ busy }: { busy: number }) {
         <p className="text-xs leading-relaxed">
           Kryoto Minecraft Launcher <b>{update.version}</b> is out (you have {state.current || 'an older one'}). It downloads, installs and restarts in a moment.
         </p>
+        {state.via === 'nodes' ? <Caption>From the Kryoto Nodes: GitHub did not answer. The launcher checks its signature as always.</Caption> : null}
         {busy > 0 ? <p className="text-[11px] text-muted-foreground">A download is running: it continues from its last finished file after the restart. Games keep running.</p> : null}
         {working ? (
           <div className="grid gap-1.5">
@@ -69,7 +70,7 @@ export function UpdateCheck() {
       : state.status === 'current'
         ? 'You have the newest version.'
         : state.status === 'available' && state.update
-          ? `Version ${state.update.version} is available.`
+          ? `Version ${state.update.version} is available${state.via === 'nodes' ? ' from the Kryoto Nodes (GitHub did not answer)' : ''}.`
           : state.status === 'downloading' || state.status === 'ready'
             ? 'Updating'
             : state.status === 'failed'

@@ -200,7 +200,7 @@ function LookPane() {
 }
 
 function AboutPane() {
-  const { info } = useApp()
+  const { info, settings, saveSettings } = useApp()
   return (
     <>
       <section className="grid justify-items-center gap-4 py-4 text-center">
@@ -211,6 +211,34 @@ function AboutPane() {
         </div>
         <UpdateCheck />
       </section>
+      <Section
+        title="Kryoto Nodes"
+        hint="When GitHub does not answer, updates come from the Kryoto Nodes, kept by players with the Node keeper role. The launcher checks every file, and installs it only with this launcher's own signature."
+      >
+        <Check checked={settings.useNodes} onChange={(on) => void saveSettings({ useNodes: on })} label="Update from Kryoto Nodes" />
+        {settings.useNodes ? (
+          <div className="grid gap-1.5">
+            <Caption>Directory address</Caption>
+            <input
+              defaultValue={settings.nodesDirectoryUrl}
+              spellCheck={false}
+              placeholder="https://"
+              aria-label="Kryoto Nodes directory address"
+              onBlur={(e) => {
+                const url = e.target.value.trim()
+                if (url === settings.nodesDirectoryUrl) return
+                if (url && !url.startsWith('https://')) {
+                  toastError('The directory address starts with https://.')
+                  return
+                }
+                void saveSettings({ nodesDirectoryUrl: url })
+              }}
+              className={inputCls}
+            />
+            <p className="text-[11px] leading-relaxed text-muted-foreground">The https address of a Kryoto Nodes directory. Empty uses Kryoto's own.</p>
+          </div>
+        ) : null}
+      </Section>
       <Section title="Data folder" hint="Versions, Java, libraries and every instance live here.">
         <div className="flex items-center gap-2">
           <code className="kryo-ascii-art kryo-radius min-w-0 grow truncate border border-border bg-background px-3 py-2 text-[11px]">{info.dataDir}</code>

@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react'
 import { getVersion } from '@tauri-apps/api/app'
 import { relaunch } from '@tauri-apps/plugin-process'
-import { check as tauriCheck, type Update } from '@tauri-apps/plugin-updater'
-import { errorText, isTauri } from '@/lib/bridge'
+import { check as tauriCheck, Update } from '@tauri-apps/plugin-updater'
+import { call, errorText, isTauri } from '@/lib/bridge'
 
 /**
  * The in-app updater, as Kryoto Desktop and Forge do it (Desktop's
@@ -12,7 +12,10 @@ import { errorText, isTauri } from '@/lib/bridge'
  *
  * Where it looks: `latest.json` on the newest GitHub release
  * (`plugins.updater` in tauri.conf.json), written by the release workflow and
- * signed with the key whose public half is in that file.
+ * signed with the key whose public half is in that file. When GitHub does not
+ * answer, the Kryoto Nodes (src-tauri/src/update_nodes.rs): the same release
+ * file, checked by its hash, then installed by the same updater with the same
+ * signature check. Settings > About > Kryoto Nodes turns that off.
  */
 
 export const DOWNLOAD_PAGE = 'https://github.com/Kryoto-Dev/kryoto-minecraft-launcher/releases/latest'
@@ -27,11 +30,13 @@ export type UpdateState = {
   checkedAt: number | null
   got: number
   total: number | null
+  /** Where the update was found: GitHub, or the Kryoto Nodes when GitHub did not answer. */
+  via: 'github' | 'nodes'
 }
 
 const CHECK_TIMEOUT_MS = 20_000
 
-let state: UpdateState = { status: 'idle', current: '', update: null, error: null, checkedAt: null, got: 0, total: null }
+let state: UpdateState = { status: 'idle', current: '', update: null, error: null, checkedAt: null, got: 0, total: null, via: 'github' }
 const listeners = new Set<() => void>()
 
 function set(patch: Partial<UpdateState>) {
@@ -64,9 +69,12 @@ export const updates = {
     set({ status: 'checking', error: null })
     try {
       const found = await tauriCheck({ timeout: CHECK_TIMEOUT_MS })
-      set({ update: found, status: found ? 'available' : 'current', error: null, checkedAt: Date.now(), got: 0, total: null })
+      set({ update: found, status: found ? 'available' : 'current', error: null, checkedAt: Date.now(), got: 0, total: null, via: 'github' })
     } catch (e) {
-      set({ status: 'failed', update: null, error: errorText(e), checkedAt: Date.now() })
+      // GitHub did not answer: the Kryoto Nodes, when they have something newer.
+      const fromNodes = await checkThroughNodes().catch(() => null)
+      if (fromNodes) set({ update: fromNodes, status: 'available', error: null, checkedAt: Date.now(), got: 0, total: null, via: 'nodes' })
+      else set({ status: 'failed', update: null, error: errorText(e), checkedAt: Date.now() })
     }
   },
 
@@ -96,6 +104,12 @@ export const updates = {
       set({ status: 'failed', error: errorText(e) })
     }
   },
+}
+
+/** The Kryoto Nodes' copy of a newer release, or null (switched off, none newer, none reachable). */
+async function checkThroughNodes(): Promise<Update | null> {
+  const found = await call<ConstructorParameters<typeof Update>[0] | null>('update_check_nodes')
+  return found ? new Update(found) : null
 }
 
 function subscribe(cb: () => void) {

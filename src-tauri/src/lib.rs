@@ -2,6 +2,8 @@
 //! window, the commands the UI calls, events back to it, file dialogs.
 
 mod corners;
+mod nodes;
+mod update_nodes;
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(all(unix, not(target_os = "macos")))]
@@ -642,6 +644,7 @@ pub fn run() {
             mobs_available,
             mobs_load,
             java_pick,
+            update_nodes::update_check_nodes,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Kryoto Minecraft Launcher");
