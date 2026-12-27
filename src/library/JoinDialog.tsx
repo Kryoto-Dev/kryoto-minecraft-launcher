@@ -72,7 +72,7 @@ export function JoinDialog({ instance, onClose }: { instance: Instance; onClose:
           </span>
           <span className="grid">
             <span className="text-xs font-bold">{KRYOTO_SERVER.name}</span>
-            <span className="text-[11px] text-muted-foreground">{KRYOTO_SERVER.address}</span>
+            <span className="text-[13px] text-muted-foreground">{KRYOTO_SERVER.address}</span>
           </span>
         </button>
         {recent.length ? (
@@ -91,7 +91,7 @@ export function JoinDialog({ instance, onClose }: { instance: Instance; onClose:
           <Caption>Server address</Caption>
           <input autoFocus value={address} onChange={(e) => setAddress(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void join(address)} placeholder="mc.example.com or 1.2.3.4:25565" className={inputCls} />
         </label>
-        <p className="text-[11px] leading-relaxed text-muted-foreground">
+        <p className="text-[13px] leading-relaxed text-muted-foreground">
           The game starts and connects by itself. Offline-mode servers let you in; servers that check Microsoft accounts turn you away. Versions before 1.20 need the
           port when the server isn't on 25565.
         </p>

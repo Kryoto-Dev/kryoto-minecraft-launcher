@@ -25,7 +25,7 @@ export function MemorySlider({ value, totalMb, onChange }: { value: number; tota
         />
         <span className="w-16 text-right text-xs font-bold tabular-nums">{gb(value)}</span>
       </div>
-      <p className={cn('text-[11px]', tight ? 'text-warning' : 'text-muted-foreground')}>
+      <p className={cn('text-[13px]', tight ? 'text-warning' : 'text-muted-foreground')}>
         {tight ? `That leaves little for Windows out of this computer's ${gb(totalMb)}.` : `Of this computer's ${gb(totalMb)}. Vanilla runs well on 2 to 4 GB; big mod packs want 6 to 8.`}
       </p>
     </div>
@@ -71,9 +71,9 @@ export function JavaPicker({ value, onChange, needs }: { value: string | null; o
             </Button>
           </div>
           {error ? (
-            <p className="text-[11px] text-destructive">{error}</p>
+            <p className="text-[13px] text-destructive">{error}</p>
           ) : info ? (
-            <p className={cn('flex items-center gap-1.5 text-[11px]', needs && info.major < needs ? 'text-destructive' : 'text-muted-foreground')}>
+            <p className={cn('flex items-center gap-1.5 text-[13px]', needs && info.major < needs ? 'text-destructive' : 'text-muted-foreground')}>
               <Coffee className="size-3" /> Java {info.major} ({info.version}, {info.vendor || 'unknown vendor'}, {info.arch})
               {needs && info.major < needs ? ` - this version needs Java ${needs}.` : ''}
             </p>
@@ -82,7 +82,7 @@ export function JavaPicker({ value, onChange, needs }: { value: string | null; o
           )}
         </div>
       ) : (
-        <p className="text-[11px] leading-relaxed text-muted-foreground">
+        <p className="text-[13px] leading-relaxed text-muted-foreground">
           Each version gets the Java it was made for, downloaded from Mojang: Java 8 for old versions, 17, 21 or 25 for newer ones. Nothing to install.
         </p>
       )}

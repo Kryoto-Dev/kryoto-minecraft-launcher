@@ -137,11 +137,11 @@ export function ContentBrowser({ site, instance, kind, installed, onClose }: { s
                         <button type="button" onClick={() => void openExternal(hit.url ?? `https://modrinth.com/project/${hit.slug}`)} className="kryo-square truncate text-left text-xs font-bold hover:underline">
                           {hit.title}
                         </button>
-                        <span className="shrink-0 text-[10px] text-muted-foreground">by {hit.author}</span>
+                        <span className="shrink-0 text-xs text-muted-foreground">by {hit.author}</span>
                       </span>
-                      <span className="line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">{hit.description}</span>
+                      <span className="line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">{hit.description}</span>
                     </div>
-                    <span className="hidden shrink-0 items-center gap-1 text-[10px] tabular-nums text-muted-foreground md:flex">
+                    <span className="hidden shrink-0 items-center gap-1 text-xs tabular-nums text-muted-foreground md:flex">
                       <Download className="size-3" /> {count(hit.downloads)}
                     </span>
                     <Button size="sm" variant={done ? 'ghost' : 'outline'} disabled={busy || done} onClick={() => void add(hit)} className="w-24">
@@ -160,7 +160,7 @@ export function ContentBrowser({ site, instance, kind, installed, onClose }: { s
               </Button>
             </div>
           ) : null}
-          <p className="flex items-center gap-1 pb-2 pt-4 text-[10px] text-muted-foreground">
+          <p className="flex items-center gap-1 pb-2 pt-4 text-xs text-muted-foreground">
             Results from {about.name}.
             <button type="button" className="kryo-square inline-flex items-center gap-0.5 underline" onClick={() => void openExternal(about.home)}>
               {about.domain} <ArrowUpRight className="size-3" />

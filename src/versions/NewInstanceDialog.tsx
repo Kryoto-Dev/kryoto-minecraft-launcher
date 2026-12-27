@@ -89,7 +89,7 @@ export function NewInstanceDialog({ versions, initial, onClose, onCreated }: { v
           <Caption>Minecraft version</Caption>
           <div className="flex items-center gap-3">
             <Dropdown className="grow" value={game} options={options} onChange={setGame} label="Minecraft version" />
-            <button type="button" onClick={() => setShowAll((s) => !s)} className="kryo-square shrink-0 text-[10px] uppercase tracking-wider text-muted-foreground hover:text-foreground">
+            <button type="button" onClick={() => setShowAll((s) => !s)} className="kryo-square shrink-0 text-xs text-muted-foreground hover:text-foreground">
               {showAll ? 'Releases only' : 'Show snapshots and old'}
             </button>
           </div>
@@ -105,11 +105,11 @@ export function NewInstanceDialog({ versions, initial, onClose, onCreated }: { v
             ))}
           </div>
           {loader === 'vanilla' ? (
-            <p className="text-[11px] text-muted-foreground">{LOADERS[0]!.about}</p>
+            <p className="text-[13px] text-muted-foreground">{LOADERS[0]!.about}</p>
           ) : loaderError ? (
-            <p className="text-[11px] text-destructive">{loaderError}</p>
+            <p className="text-[13px] text-destructive">{loaderError}</p>
           ) : noLoader ? (
-            <p className="text-[11px] text-muted-foreground">There's no {LOADERS.find((l) => l.kind === loader)?.label} for Minecraft {game} that the launcher can install. Pick another loader or version.</p>
+            <p className="text-[13px] text-muted-foreground">There's no {LOADERS.find((l) => l.kind === loader)?.label} for Minecraft {game} that the launcher can install. Pick another loader or version.</p>
           ) : loaderVersions ? (
             <div className="flex items-center gap-2">
               <Dropdown
@@ -120,7 +120,7 @@ export function NewInstanceDialog({ versions, initial, onClose, onCreated }: { v
                 label="Loader version"
                 options={loaderVersions.slice(0, 60).map((v) => ({ value: v.version, label: v.label, hint: v.recommended ? 'Recommended' : v.stable ? undefined : 'Beta' }))}
               />
-              <span className="text-[11px] text-muted-foreground">{LOADERS.find((l) => l.kind === loader)?.about}</span>
+              <span className="text-[13px] text-muted-foreground">{LOADERS.find((l) => l.kind === loader)?.about}</span>
             </div>
           ) : (
             <Caption>Looking up versions</Caption>

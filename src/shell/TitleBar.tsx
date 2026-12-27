@@ -16,7 +16,7 @@ export function TitleBar({ right }: { right?: ReactNode }) {
     <header className="relative z-50 flex h-9 shrink-0 select-none items-stretch border-b border-border bg-background">
       <div data-maximize className="drag flex items-center gap-2.5 pl-2.5 pr-2" onPointerEnter={() => setHovers((n) => n + 1)}>
         <CornerMark hovers={hovers} className="pointer-events-none h-7" />
-        <span className="pointer-events-none text-[10px] uppercase tracking-[0.25em] text-muted-foreground">Minecraft Launcher</span>
+        <span className="pointer-events-none text-xs text-muted-foreground">Minecraft Launcher</span>
       </div>
       <div data-maximize className="drag grow" />
       <div className="no-drag flex items-center gap-1.5 pr-2">{right}</div>

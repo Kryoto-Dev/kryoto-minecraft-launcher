@@ -88,7 +88,7 @@ function Finished({ task }: { task: Task }) {
           </Button>
         ) : null}
       </div>
-      {failed && task.error ? <p className="kryo-log text-[11px] leading-relaxed text-destructive">{task.error}</p> : null}
+      {failed && task.error ? <p className="kryo-log text-[13px] leading-relaxed text-destructive">{task.error}</p> : null}
     </li>
   )
 }

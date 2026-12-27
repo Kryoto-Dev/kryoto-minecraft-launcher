@@ -64,7 +64,7 @@ export function Welcome({
               </Button>
             </div>
             {warned ? <OwnedNameNote name={name} /> : null}
-            <p className={cn('text-[11px] leading-relaxed', error ? 'text-destructive' : 'text-muted-foreground')}>
+            <p className={cn('text-[13px] leading-relaxed', error ? 'text-destructive' : 'text-muted-foreground')}>
               {error ?? '3 to 16 letters, numbers or _. You play singleplayer and offline-mode servers, like play.kryo.to.'}
             </p>
           </div>
@@ -94,7 +94,7 @@ export function Welcome({
             </div>
           </div>
         )}
-        <button type="button" onClick={onSkip} className="kryo-square text-[10px] uppercase tracking-[0.2em] text-muted-foreground hover:text-foreground">
+        <button type="button" onClick={onSkip} className="kryo-square text-xs text-muted-foreground hover:text-foreground">
           Skip
         </button>
       </div>

@@ -63,7 +63,7 @@ export function LogTab({ instance }: { instance: Instance }) {
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
           <div className="grid grow gap-1">
             <p className="text-xs leading-relaxed text-foreground">{exit.hint}</p>
-            {exit.code !== null ? <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Exit code {exit.code}</p> : null}
+            {exit.code !== null ? <p className="text-xs text-muted-foreground">Exit code {exit.code}</p> : null}
           </div>
           {exit.crashReport ? (
             <Button size="sm" onClick={() => void api.openCrashReport(instance.id, exit.crashReport!).catch(toastError)}>
@@ -79,7 +79,7 @@ export function LogTab({ instance }: { instance: Instance }) {
           const el = e.currentTarget
           pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40
         }}
-        className="kryo-radius kryo-log min-h-0 grow overflow-auto border border-border bg-card p-3 text-[11px] leading-[1.55]"
+        className="kryo-radius kryo-log min-h-0 grow overflow-auto border border-border bg-card p-3 text-[13px] leading-[1.55]"
       >
         {shown.length === 0 ? (
           <p className="text-muted-foreground">{lines.length ? 'No line matches.' : 'Nothing yet. The game writes here once it starts.'}</p>

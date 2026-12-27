@@ -50,7 +50,7 @@ export function Home({
               <PackageOpen className="size-4" /> Import a modpack
             </Button>
           </div>
-          <p className="text-[11px] text-muted-foreground">Got a modpack from a friend or a server? Import it, or drop it on this window.</p>
+          <p className="text-[13px] text-muted-foreground">Got a modpack from a friend or a server? Import it, or drop it on this window.</p>
         </div>
       </div>
     )
@@ -94,7 +94,7 @@ export function Home({
                   <BlockIcon name={i.icon ?? blockFor(i.id)} className="size-10 transition-transform group-hover:-translate-y-0.5" />
                   <span className="grid min-w-0">
                     <span className="truncate text-xs font-bold">{i.name}</span>
-                    <span className="truncate text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <span className="truncate text-xs text-muted-foreground">
                       {instanceLabel(i)} · {formatLastPlayed(i.lastPlayed)}
                     </span>
                   </span>

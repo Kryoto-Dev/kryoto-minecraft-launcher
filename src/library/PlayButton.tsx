@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Download, Play, Square, X } from '@/ui/pixel-icons'
-import { AsciiBar, Button, Caption } from '@/ui'
+import { AsciiBar, Button, Caption, Lamp } from '@/ui'
 import { toastError } from '@/ui/Toasts'
 import { api, type Instance } from '@/lib/api'
 import { taskFor, taskFraction, useGames, useTasks } from '@/lib/store'
@@ -73,9 +73,9 @@ function Playing({ since }: { since: number | null }) {
   }, [])
   const minutes = since ? Math.max(0, Math.floor((Date.now() / 1000 - since) / 60)) : 0
   return (
-    <span className="flex items-center gap-2 text-[10px] uppercase tracking-wider text-muted-foreground">
-      <span className="size-1.5 rounded-full bg-success" />
-      Playing{minutes ? ` · ${minutes} min` : ''}
+    <span className="flex items-center gap-2 text-xs text-muted-foreground">
+      <Lamp />
+      Playing{minutes ? `, ${minutes} min` : ''}
     </span>
   )
 }

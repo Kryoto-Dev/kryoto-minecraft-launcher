@@ -152,7 +152,7 @@ export function GlobalTooltip() {
       role="tooltip"
       style={{ left: position.left, top: position.top }}
       className={cn(
-        'kryo-global-tooltip kryo-radius fixed z-[900] max-w-64 border border-border bg-popover px-2 py-1 text-[10px] leading-snug text-foreground shadow-xl [overflow-wrap:anywhere]',
+        'kryo-global-tooltip kryo-radius fixed z-[900] max-w-64 border border-border bg-popover px-2 py-1 text-xs leading-snug text-foreground shadow-xl [overflow-wrap:anywhere]',
         leaving && 'kryo-tooltip-out',
       )}
     >

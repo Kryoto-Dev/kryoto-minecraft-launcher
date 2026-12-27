@@ -85,8 +85,15 @@ export function VersionsPage({ versions, error, onRefresh, onCreate }: { version
         </div>
         <div role="listbox" aria-label="Versions" className="min-h-0 grow overflow-y-auto px-3 pb-4">
           {!versions ? (
-            <div className="grid place-items-center py-16">
-              <Busy className="size-5" />
+            // The list's own rows with nothing in them yet, so none moves when it comes.
+            <div role="status" aria-label="Loading the versions">
+              {Array.from({ length: 12 }, (_, i) => (
+                <div key={i} className="flex h-9 items-center gap-3 px-3">
+                  <span className="kryo-trace h-3.5" style={{ width: `${[52, 38, 64, 46][i % 4]}px` }} />
+                  <span className="kryo-trace ml-24 h-3 w-14" />
+                  <span className="kryo-trace h-3 w-24" />
+                </div>
+              ))}
             </div>
           ) : (
             shown.map((v) => (
@@ -104,9 +111,9 @@ export function VersionsPage({ versions, error, onRefresh, onCreate }: { version
               >
                 <span className="w-44 truncate text-xs font-bold">{v.id}</span>
                 <Caption className="w-20">{KIND_LABEL[v.kind]}</Caption>
-                <span className="grow text-[11px] text-muted-foreground">{date(v.releaseTime)}</span>
+                <span className="grow text-[13px] text-muted-foreground">{date(v.releaseTime)}</span>
                 {v.id === versions.latestRelease || v.id === versions.latestSnapshot ? (
-                  <span className="kryo-pill border border-border px-2 py-0.5 text-[9px] uppercase tracking-wider text-foreground">Latest</span>
+                  <span className="kryo-pill border border-border px-2 py-0.5 text-[11px] text-foreground">Latest</span>
                 ) : null}
                 {v.installed ? <CheckIcon className="size-3.5 text-success" aria-label="Downloaded" /> : null}
               </button>
@@ -156,11 +163,11 @@ function VersionPanel({ version, onCreate }: { version: VersionRow; onCreate: ()
       <section className="grid gap-2.5">
         <Label>Details</Label>
         {error ? (
-          <p className="text-[11px] text-destructive">{error}</p>
+          <p className="text-[13px] text-destructive">{error}</p>
         ) : !details ? (
           <Busy className="size-4" />
         ) : (
-          <dl className="grid gap-1.5 text-[11px]">
+          <dl className="grid gap-1.5 text-[13px]">
             <Row k="Java" v={<span className="flex items-center gap-1.5"><Coffee className="size-3" /> Java {details.javaMajor}, downloaded for you</span>} />
             {details.clientSize ? <Row k="Game" v={bytes(details.clientSize)} /> : null}
             {details.assetsSize ? <Row k="Sounds and textures" v={`${bytes(details.assetsSize)}, shared between versions`} /> : null}
@@ -176,21 +183,21 @@ function VersionPanel({ version, onCreate }: { version: VersionRow; onCreate: ()
           {LOADERS.filter((l) => l.kind !== 'vanilla').map((l) => {
             const has = loaders[l.kind]
             return (
-              <span key={l.kind} className={cn('kryo-pill flex h-7 items-center gap-1.5 border px-3 text-[10px] uppercase tracking-wider', has ? 'border-foreground/60 text-foreground' : 'border-border text-muted-foreground/60')}>
+              <span key={l.kind} className={cn('kryo-pill flex h-7 items-center gap-1.5 border px-3 text-xs', has ? 'border-foreground/60 text-foreground' : 'border-border text-muted-foreground/60')}>
                 {has === undefined ? <Busy className="size-2.5" /> : has === null ? null : has ? <CheckIcon className="size-3" /> : <X className="size-3" />}
                 {l.label}
               </span>
             )
           })}
         </div>
-        {Object.values(loaders).includes(null) ? <p className="text-[11px] text-muted-foreground">Some of them couldn't be checked. Is there an internet connection?</p> : null}
+        {Object.values(loaders).includes(null) ? <p className="text-[13px] text-muted-foreground">Some of them couldn't be checked. Is there an internet connection?</p> : null}
       </section>
 
       {notes.length ? (
         <section className="grid gap-2">
           <Label>Good to know</Label>
           {notes.map((n) => (
-            <p key={n} className="flex gap-2 text-[11px] leading-relaxed text-muted-foreground">
+            <p key={n} className="flex gap-2 text-[13px] leading-relaxed text-muted-foreground">
               <Info className="mt-0.5 size-3 shrink-0" /> {n}
             </p>
           ))}
@@ -203,7 +210,7 @@ function VersionPanel({ version, onCreate }: { version: VersionRow; onCreate: ()
 function Row({ k, v }: { k: string; v: React.ReactNode }) {
   return (
     <div className="flex justify-between gap-4">
-      <dt className="uppercase tracking-wider text-muted-foreground">{k}</dt>
+      <dt className="text-muted-foreground">{k}</dt>
       <dd className="text-right text-foreground/90">{v}</dd>
     </div>
   )

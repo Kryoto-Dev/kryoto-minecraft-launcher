@@ -43,7 +43,7 @@ impl Default for Settings {
             fullscreen: false,
             after_launch: "keep".into(),
             parallel_downloads: 16,
-            palette: "oled".into(),
+            palette: "monochrome".into(),
             radius: "pill".into(),
             font: "teletext".into(),
             mobs: true,

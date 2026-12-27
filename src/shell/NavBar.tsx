@@ -57,14 +57,14 @@ export function NavBar({ current, onChange, badges, right }: { current: Tab; onC
               aria-selected={current === t.id}
               onClick={() => onChange(t.id)}
               className={cn(
-                'kryo-pill relative z-10 flex h-9 items-center gap-2 px-5 text-xs font-bold uppercase tracking-[0.2em] transition-colors',
+                'kryo-pill relative z-10 flex h-9 items-center gap-2 px-5 text-xs font-bold transition-colors',
                 current === t.id ? 'text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
               )}
             >
               <Icon className="size-3.5" aria-hidden />
               {t.label}
               {badge ? (
-                <span className={cn('kryo-pill grid h-4 min-w-4 place-items-center px-1 text-[9px] tracking-normal', current === t.id ? 'bg-primary-foreground text-primary' : 'bg-primary text-primary-foreground')}>
+                <span className={cn('kryo-pill grid h-4 min-w-4 place-items-center px-1 text-[11px]', current === t.id ? 'bg-primary-foreground text-primary' : 'bg-primary text-primary-foreground')}>
                   {badge}
                 </span>
               ) : null}

@@ -41,7 +41,7 @@ let settings: Settings = {
   fullscreen: false,
   afterLaunch: 'keep',
   parallelDownloads: 16,
-  palette: 'oled',
+  palette: 'monochrome',
   radius: 'pill',
   font: 'teletext',
   mobs: true,

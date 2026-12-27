@@ -34,7 +34,7 @@ export function SettingsPage({ onAddProfile }: { onAddProfile: () => void }) {
             type="button"
             aria-current={pane === id}
             onClick={() => setPane(id)}
-            className={cn('kryo-pill px-3 py-2 text-left text-[11px] uppercase tracking-wider transition-colors', pane === id ? 'bg-primary font-bold text-primary-foreground' : 'text-muted-foreground hover:bg-secondary hover:text-foreground')}
+            className={cn('kryo-pill px-3 py-2 text-left text-[13px] transition-colors', pane === id ? 'bg-primary font-bold text-primary-foreground' : 'text-muted-foreground hover:bg-secondary hover:text-foreground')}
           >
             {label}
           </button>
@@ -62,7 +62,7 @@ function GamePane() {
       <Section title="Game window">
         <div className="flex flex-wrap items-center gap-3">
           <NumberField label="Width" min={320} value={settings.width} onChange={(w) => void saveSettings({ width: w })} />
-          <span className="text-muted-foreground">×</span>
+          <span className="text-muted-foreground">by</span>
           <NumberField label="Height" min={240} value={settings.height} onChange={(h) => void saveSettings({ height: h })} />
           <Check checked={settings.fullscreen} onChange={(f) => void saveSettings({ fullscreen: f })} label="Full screen" />
         </div>
@@ -127,7 +127,7 @@ function ProfilesPane({ onAddProfile }: { onAddProfile: () => void }) {
         </Button>
       </Section>
       <Section title="What a profile can do">
-        <p className="text-[11px] leading-relaxed text-muted-foreground">
+        <p className="text-[13px] leading-relaxed text-muted-foreground">
           Singleplayer and LAN under any name, and servers that run in offline mode, like play.kryo.to, under a name no paid Minecraft account uses. Your worlds and a
           server's inventory follow the name. Servers that check Microsoft accounts, Realms and skins aren't available.
         </p>
@@ -206,14 +206,14 @@ function AboutPane() {
       <section className="grid justify-items-center gap-4 py-4 text-center">
         <KryoMark className="h-14" />
         <div className="grid gap-1">
-          <h2 className="text-sm font-bold uppercase tracking-[0.25em]">Kryoto Minecraft Launcher</h2>
+          <h2 className="text-sm font-bold">Kryoto Minecraft Launcher</h2>
           <Caption>Version {info.version} · {info.platform}</Caption>
         </div>
         <UpdateCheck />
       </section>
       <Section title="Data folder" hint="Versions, Java, libraries and every instance live here.">
         <div className="flex items-center gap-2">
-          <code className="kryo-ascii-art kryo-radius min-w-0 grow truncate border border-border bg-background px-3 py-2 text-[11px]">{info.dataDir}</code>
+          <code className="kryo-ascii-art kryo-radius min-w-0 grow truncate border border-border bg-background px-3 py-2 text-[13px]">{info.dataDir}</code>
           <Button onClick={() => void api.openDataFolder().catch(toastError)}>
             <FolderOpen className="size-3.5" /> Open
           </Button>
@@ -221,10 +221,10 @@ function AboutPane() {
         </div>
       </Section>
       <Section title="Where things come from">
-        <p className="text-[11px] leading-relaxed text-muted-foreground">
+        <p className="text-[13px] leading-relaxed text-muted-foreground">
           Minecraft and its Java runtimes download from Mojang's own servers; this installer contains none of Mojang's files. Fabric, Quilt, Forge and NeoForge come from their makers, mods and packs from Modrinth and CurseForge.
         </p>
-        <p className="text-[11px] leading-relaxed text-muted-foreground">Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
+        <p className="text-[13px] leading-relaxed text-muted-foreground">Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" onClick={() => void openExternal('https://www.minecraft.net/en-us/store/minecraft-java-bedrock-edition-pc')}>
             Buy Minecraft <ArrowUpRight className="size-3" />

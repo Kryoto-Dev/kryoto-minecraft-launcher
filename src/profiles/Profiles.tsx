@@ -46,7 +46,7 @@ export function ProfileMenu({ onAdd }: { onAdd: () => void }) {
       label="Profile"
       align="right"
       items={items}
-      className="kryo-pill flex h-7 items-center gap-2 border border-border pl-0.5 pr-2.5 text-[11px] text-foreground transition-colors hover:border-foreground aria-expanded:border-foreground"
+      className="kryo-pill flex h-7 items-center gap-2 border border-border pl-0.5 pr-2.5 text-[13px] text-foreground transition-colors hover:border-foreground aria-expanded:border-foreground"
       trigger={
         <>
           {current ? <Avatar profile={current} /> : <span className="kryo-pill grid size-6 place-items-center bg-secondary"><UserRound className="size-3" /></span>}
@@ -145,7 +145,7 @@ export function ProfileDialog({ onClose, onAdded, first = false }: { onClose: ()
             className={inputCls}
           />
         </label>
-        <p className="text-[11px] text-muted-foreground">3 to 16 letters, numbers or _.</p>
+        <p className="text-[13px] text-muted-foreground">3 to 16 letters, numbers or _.</p>
         {warned ? <OwnedNameNote name={name} /> : null}
         {error ? (
           <p role="alert" className="text-xs text-destructive">

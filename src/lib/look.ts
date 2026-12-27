@@ -7,7 +7,8 @@ import { call, isTauri } from '@/lib/bridge'
  */
 
 export const PALETTES = [
-  { value: 'oled', label: 'OLED' },
+  { value: 'monochrome', label: 'Monochrome' },
+  { value: 'oled', label: 'Black' },
   { value: 'amber', label: 'Amber' },
   { value: 'emerald', label: 'Emerald' },
   { value: 'nord', label: 'Nord' },
@@ -33,7 +34,7 @@ export function applyLook(s: { palette: string; radius: string; font: string }) 
   html.classList.add('dark')
   // Light on Linux: WebKitGTK 2.54 lowers backgrounds' alpha under a dark scheme (styles.css, KB-0006).
   html.style.colorScheme = html.dataset.os === 'linux' ? 'light' : 'dark'
-  html.dataset.palette = s.palette || 'oled'
+  html.dataset.palette = s.palette || 'monochrome'
   html.dataset.radius = s.radius || 'pill'
   // The window's own corners follow the same style (corners.rs).
   if (isTauri()) void call('window_corners', { radius: s.radius || 'pill' }).catch(() => {})

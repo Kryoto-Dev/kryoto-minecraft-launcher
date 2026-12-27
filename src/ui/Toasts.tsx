@@ -57,7 +57,7 @@ export function Toasts() {
                   dismiss(t.id)
                   t.action!.run()
                 }}
-                className="kryo-square justify-self-start text-[10px] font-bold uppercase tracking-wider underline-offset-4 hover:underline"
+                className="kryo-square justify-self-start text-xs font-bold underline-offset-4 hover:underline"
               >
                 {t.action.label}
               </button>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
-import { Plus } from '@/ui/pixel-icons'
+import { Plus, RotateCcw } from '@/ui/pixel-icons'
+import { PixelScene } from '@/ui/pixel-scene'
 import { ACTION_FAILED_EVENT, Busy, Button } from '@/ui'
 import { Toasts, toast, toastError } from '@/ui/Toasts'
 import { api, type AppInfo, type GameState, type Instance, type Settings, type VersionList } from '@/lib/api'
@@ -62,8 +63,13 @@ export default function App() {
 
   if (bootError) {
     return (
-      <div className="grid h-full place-items-center p-8 text-center">
-        <p className="max-w-md text-xs text-destructive">The launcher couldn't start: {bootError}</p>
+      <div role="alert" className="grid h-full place-content-center justify-items-center gap-4 p-8 text-center">
+        <PixelScene name="loose" className="mb-2 h-[72px] w-36" />
+        <h1 className="text-xl font-bold">The launcher couldn't start</h1>
+        <p className="kryo-log max-w-md select-text text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">{bootError}</p>
+        <Button variant="primary" onClick={() => window.location.reload()}>
+          <RotateCcw className="size-3.5" /> Try again
+        </Button>
       </div>
     )
   }

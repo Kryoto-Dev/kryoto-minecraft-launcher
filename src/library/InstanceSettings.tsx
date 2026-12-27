@@ -70,7 +70,7 @@ export function InstanceSettings({ instance, onDeleted }: { instance: Instance; 
           {o.width !== null ? (
             <div className="flex flex-wrap items-center gap-3">
               <NumberField label="Width" min={320} value={o.width ?? settings.width} onChange={(w) => void override({ width: w })} />
-              <span className="text-muted-foreground">×</span>
+              <span className="text-muted-foreground">by</span>
               <NumberField label="Height" min={240} value={o.height ?? settings.height} onChange={(h) => void override({ height: h })} />
               <Check checked={o.fullscreen ?? false} onChange={(f) => void override({ fullscreen: f })} label="Full screen" />
             </div>
@@ -189,9 +189,9 @@ function LoaderSection({ instance, running }: { instance: Instance; running: boo
       </div>
       {kind !== 'vanilla' ? (
         error ? (
-          <p className="text-[11px] text-destructive">{error}</p>
+          <p className="text-[13px] text-destructive">{error}</p>
         ) : unavailable ? (
-          <p className="text-[11px] text-muted-foreground">There's no {LOADERS.find((l) => l.kind === kind)?.label} for Minecraft {instance.gameVersion} that the launcher can install.</p>
+          <p className="text-[13px] text-muted-foreground">There's no {LOADERS.find((l) => l.kind === kind)?.label} for Minecraft {instance.gameVersion} that the launcher can install.</p>
         ) : versions ? (
           <div className="flex items-center gap-2">
             <Caption>Version</Caption>

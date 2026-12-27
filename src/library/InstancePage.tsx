@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { FolderOpen, Server } from '@/ui/pixel-icons'
-import { Button, Caption, IconButton } from '@/ui'
+import { Button, Caption, IconButton, Lamp } from '@/ui'
 import { BlockIcon, blockFor } from '@/ui/BlockIcon'
 import { toastError } from '@/ui/Toasts'
 import { formatLastPlayed, formatPlaytime } from '@/lib/format'
@@ -95,13 +95,13 @@ export function InstancePage({
               aria-current={section === s.id}
               onClick={() => setSection(s.id)}
               className={cn(
-                'kryo-square relative h-10 px-3 text-[11px] font-bold uppercase tracking-[0.18em] transition-colors',
+                'kryo-square relative h-10 px-3 text-[13px] font-bold transition-colors',
                 section === s.id ? 'text-foreground after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-primary' : 'text-muted-foreground hover:text-foreground',
                 s.modded && !modded && 'opacity-60',
               )}
             >
               {s.label}
-              {s.id === 'log' && game?.running ? <span className="ml-1.5 inline-block size-1.5 rounded-full bg-success align-middle" /> : null}
+              {s.id === 'log' && game?.running ? <Lamp className="ml-2" /> : null}
             </button>
           ))}
         </nav>

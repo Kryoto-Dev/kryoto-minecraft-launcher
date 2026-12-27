@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Home, Search } from '@/ui/pixel-icons'
-import { AsciiBar, Caption } from '@/ui'
+import { AsciiBar, Caption, Lamp } from '@/ui'
 import { BlockIcon, blockFor } from '@/ui/BlockIcon'
 import { instanceLabel, type Instance } from '@/lib/api'
 import { taskFor, taskFraction, useGames, useTasks } from '@/lib/store'
@@ -25,7 +25,7 @@ export function Sidebar({ instances, selected, onSelect }: { instances: Instance
         onClick={() => onSelect(null)}
         aria-current={selected === null}
         className={cn(
-          'kryo-pill flex h-9 shrink-0 items-center gap-2.5 px-4 text-[11px] font-bold uppercase tracking-[0.2em] transition-colors',
+          'kryo-pill flex h-9 shrink-0 items-center gap-2.5 px-4 text-[13px] font-bold transition-colors',
           selected === null ? 'bg-primary text-primary-foreground' : 'border border-border text-muted-foreground hover:border-foreground hover:text-foreground',
         )}
       >
@@ -37,8 +37,8 @@ export function Sidebar({ instances, selected, onSelect }: { instances: Instance
       </label>
 
       <div className="flex items-center justify-between px-1 pt-1">
-        <span className="text-[10px] font-bold uppercase tracking-[0.25em] text-foreground/80">Instances</span>
-        <span className="text-[10px] tabular-nums text-muted-foreground">{instances.length}</span>
+        <span className="text-sm font-bold text-foreground">Instances</span>
+        <span className="text-xs tabular-nums text-muted-foreground">{instances.length}</span>
       </div>
       <nav aria-label="Instances" className="-mx-1 grid min-h-0 content-start gap-0.5 overflow-y-auto px-1">
         {shown.map((i) => {
@@ -57,27 +57,27 @@ export function Sidebar({ instances, selected, onSelect }: { instances: Instance
               <BlockIcon name={i.icon ?? blockFor(i.id)} className="size-6" glint={!!running} progress={!i.installed && taskFor(tasks, i.id) ? taskFraction(taskFor(tasks, i.id)!) : null} />
               <span className="grid min-w-0 grow">
                 <span className="truncate text-xs">{i.name}</span>
-                <span className="truncate text-[10px] text-muted-foreground">{instanceLabel(i)}</span>
+                <span className="truncate text-xs text-muted-foreground">{instanceLabel(i)}</span>
               </span>
-              {running ? <span title="Running" className="size-1.5 shrink-0 rounded-full bg-success" /> : !i.installed ? <Caption className="text-[9px]">New</Caption> : null}
+              {running ? <Lamp label="Running" /> : !i.installed ? <Caption className="text-[11px]">New</Caption> : null}
             </button>
           )
         })}
-        {shown.length === 0 && instances.length > 0 ? <p className="px-2 py-1 text-[11px] text-muted-foreground">No instance matches.</p> : null}
+        {shown.length === 0 && instances.length > 0 ? <p className="px-2 py-1 text-[13px] text-muted-foreground">No instance matches.</p> : null}
       </nav>
 
       {installing.length ? (
         <div className="grid gap-2 border-t border-border px-1 pt-3">
-          <span className="text-[10px] font-bold uppercase tracking-[0.25em] text-foreground/80">Working</span>
+          <span className="text-sm font-bold text-foreground">Working</span>
           {installing.map((i) => {
             const t = taskFor(tasks, i.id)!
             const f = taskFraction(t)
             return (
               <button key={i.id} type="button" onClick={() => onSelect(i.id)} className="kryo-square grid gap-1 text-left">
-                <span className="truncate text-[11px] text-foreground/85">{i.name}</span>
+                <span className="truncate text-[13px] text-foreground/85">{i.name}</span>
                 <span className="flex items-center justify-between gap-2">
-                  <AsciiBar fraction={f} cells={14} showPct={false} className="text-[10px]" />
-                  <span className="truncate text-[10px] text-muted-foreground">{t.stage}</span>
+                  <AsciiBar fraction={f} cells={14} showPct={false} className="text-xs" />
+                  <span className="truncate text-xs text-muted-foreground">{t.stage}</span>
                 </span>
               </button>
             )

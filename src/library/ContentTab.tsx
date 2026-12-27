@@ -113,7 +113,7 @@ export function ContentTab({ instance, kind }: { instance: Instance; kind: Conte
           <Search className="size-3.5 text-muted-foreground" />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Filter ${words.many}`} className="min-w-0 grow bg-transparent text-xs outline-none placeholder:text-muted-foreground" />
         </label>
-        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{items ? `${items.length} ${items.length === 1 ? words.one : words.many}` : ''}</span>
+        <span className="text-xs text-muted-foreground">{items ? `${items.length} ${items.length === 1 ? words.one : words.many}` : ''}</span>
         <div className="ml-auto flex items-center gap-2">
           <IconButton label={`Open the ${folder} folder`} onClick={() => void api.openFolder(instance.id, folder).catch(toastError)}>
             <FolderOpen className="size-3.5" />
@@ -178,13 +178,13 @@ export function ContentTab({ instance, kind }: { instance: Instance; kind: Conte
                 <div className="grid min-w-0 grow">
                   <span className="flex items-baseline gap-2">
                     <span className="truncate text-xs font-bold">{item.name}</span>
-                    {item.version ?? item.source?.versionNumber ? <span className="shrink-0 text-[10px] text-muted-foreground">{item.version ?? item.source?.versionNumber}</span> : null}
+                    {item.version ?? item.source?.versionNumber ? <span className="shrink-0 text-xs text-muted-foreground">{item.version ?? item.source?.versionNumber}</span> : null}
                   </span>
-                  <span className="truncate text-[11px] text-muted-foreground">
+                  <span className="truncate text-[13px] text-muted-foreground">
                     {item.description ?? (kind === 'world' ? `Played ${formatLastPlayed(item.modified).toLowerCase()}` : item.file)}
                   </span>
                 </div>
-                {item.size ? <span className="hidden shrink-0 text-[10px] tabular-nums text-muted-foreground lg:block">{bytes(item.size)}</span> : null}
+                {item.size ? <span className="hidden shrink-0 text-xs tabular-nums text-muted-foreground lg:block">{bytes(item.size)}</span> : null}
                 {kind === 'mod' || kind === 'resourcepack' || kind === 'shaderpack' ? (
                   <Check checked={item.enabled} onChange={(on) => void toggle(item, on)} label={<span className="sr-only">{item.enabled ? 'On' : 'Off'}</span>} />
                 ) : null}
@@ -197,7 +197,7 @@ export function ContentTab({ instance, kind }: { instance: Instance; kind: Conte
             ))}
           </ul>
         )}
-        {kind === 'resourcepack' && items?.length ? <p className="pt-4 text-[11px] text-muted-foreground">Turn packs on in game: Options, Resource Packs.</p> : null}
+        {kind === 'resourcepack' && items?.length ? <p className="pt-4 text-[13px] text-muted-foreground">Turn packs on in game: Options, Resource Packs.</p> : null}
       </div>
 
       {browsing ? <ContentBrowser site={browsing} instance={instance} kind={kind} installed={items ?? []} onClose={() => setBrowsing(null)} /> : null}

@@ -45,14 +45,14 @@ export function UpdatePrompt({ busy }: { busy: number }) {
         <p className="text-xs leading-relaxed">
           Kryoto Minecraft Launcher <b>{update.version}</b> is out (you have {state.current || 'an older one'}). It downloads, installs and restarts in a moment.
         </p>
-        {busy > 0 ? <p className="text-[11px] text-muted-foreground">A download is running: it continues from its last finished file after the restart. Games keep running.</p> : null}
+        {busy > 0 ? <p className="text-[13px] text-muted-foreground">A download is running: it continues from its last finished file after the restart. Games keep running.</p> : null}
         {working ? (
           <div className="grid gap-1.5">
             <AsciiBar fraction={updateFraction(state)} cells={24} />
             <Caption>{state.status === 'ready' ? 'Restarting' : 'Downloading'}</Caption>
           </div>
         ) : null}
-        {state.status === 'failed' ? <p className="text-[11px] leading-relaxed text-destructive">{problem?.headline ?? state.error}</p> : null}
+        {state.status === 'failed' ? <p className="text-[13px] leading-relaxed text-destructive">{problem?.headline ?? state.error}</p> : null}
       </div>
     </Modal>
   )
@@ -88,7 +88,7 @@ export function UpdateCheck() {
           </Button>
         ) : null}
       </div>
-      {line ? <p className="max-w-xs text-[11px] leading-relaxed text-muted-foreground">{line}</p> : null}
+      {line ? <p className="max-w-xs text-[13px] leading-relaxed text-muted-foreground">{line}</p> : null}
     </div>
   )
 }
