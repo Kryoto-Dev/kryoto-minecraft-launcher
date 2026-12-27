@@ -10,7 +10,9 @@
 //! 2. `catalog.apps.<app>.<platform>` in its catalog root.
 //! 3. Only when that version is newer than the running one: `app/<sha256>`
 //!    from the nodes (on every node; best placement first), over TLS pinned to
-//!    each node's signed key, checked against its SHA-256 and size.
+//!    each node's signed key; when every node fails, through the directory's
+//!    `signers` (a link to Kryoto's own storage). Checked against its SHA-256
+//!    and size either way.
 //! 4. The caller hands the file to the app's own installer path, which keeps
 //!    its own signature check (the Tauri updater's minisign signature; the
 //!    APK's signing key on Android). A file that fails it is never installed.
@@ -262,6 +264,9 @@ struct Directory {
     expires: u64,
     #[serde(default)]
     hosts: Vec<String>,
+    /// Where a Mocha link for a key is signed when no node has it (decision 24).
+    #[serde(default)]
+    signers: Vec<String>,
     replicas: usize,
     #[serde(default)]
     nodes: Vec<Envelope>,
@@ -286,6 +291,7 @@ pub struct CheckedDirectory {
     pub seq: u64,
     pub expires: u64,
     pub hosts: Vec<String>,
+    pub signers: Vec<String>,
     /// Signed, usable, not revoked, valid when the directory was issued.
     pub nodes: Vec<NodeCert>,
     apps: BTreeMap<String, BTreeMap<String, AppRelease>>,
@@ -328,7 +334,7 @@ impl SignedDirectory {
             Some(env) => env.open::<CatalogRoot>(&keys, "catalog-root")?,
             None => CatalogRoot::default(),
         };
-        Ok(CheckedDirectory { seq: directory.seq, expires: directory.expires, hosts: directory.hosts, nodes, apps: catalog.apps, signed: self.clone() })
+        Ok(CheckedDirectory { seq: directory.seq, expires: directory.expires, hosts: directory.hosts, signers: directory.signers, nodes, apps: catalog.apps, signed: self.clone() })
     }
 }
 
@@ -624,33 +630,63 @@ pub async fn newest_directory(sources: &Sources) -> Result<CheckedDirectory, Str
 
 /* ── fetching an app file ─────────────────────────────────────────── */
 
-/// Fetch `release.object` from the nodes into `dest`: best placement first,
-/// each over its pinned TLS, the bytes checked against the object's SHA-256
-/// and the release's size. Nothing is left at `dest` unless it matched.
+/// Fetch `release.object` into `dest`: from the nodes, best placement first,
+/// each over its pinned TLS; when every node failed, through the directory's
+/// signers (a Mocha link for the key, no pass needed for `app/`: CONTRACT.md,
+/// decisions 24 and 30). Either way the bytes are checked against the
+/// object's SHA-256 and the release's size; nothing is left at `dest` unless
+/// they matched.
 pub async fn fetch_app(directory: &CheckedDirectory, release: &AppRelease, dest: &Path, user_agent: &str) -> Result<(), String> {
     if !is_app_key(&release.object) || release.size == 0 || release.size > MAX_APP_BYTES {
         return Err("The catalog names something that is not an app file.".into());
     }
     let want = key_from_hex(&release.object["app/".len()..]).ok_or("not an app key")?;
-    let nodes = directory.nodes_for(&release.object);
-    if nodes.is_empty() {
-        return Err("The Kryoto Nodes directory lists no nodes.".into());
-    }
-    let mut last = String::from("no node answered");
-    for node in nodes.into_iter().take(NODES_TRIED) {
+    let mut last = String::from("the directory lists no nodes and no signers");
+    for node in directory.nodes_for(&release.object).into_iter().take(NODES_TRIED) {
         match fetch_from(node, release, want, dest, user_agent).await {
             Ok(()) => return Ok(()),
             Err(e) => last = e,
         }
     }
-    Err(format!("No Kryoto Node gave the update ({last})."))
+    for signer in directory.signers.iter().filter(|s| host_ok(s)) {
+        match fetch_signed(signer, release, want, dest, user_agent).await {
+            Ok(()) => return Ok(()),
+            Err(e) => last = e,
+        }
+    }
+    Err(format!("Neither the Kryoto Nodes nor Kryoto's storage gave the update ({last})."))
 }
 
 async fn fetch_from(node: &NodeCert, release: &AppRelease, want: [u8; 32], dest: &Path, user_agent: &str) -> Result<(), String> {
-    use std::io::Write as _;
     let client = node_client(node.spki().ok_or("no pin")?, user_agent)?;
     let url = format!("{}/o/{}", node.url, release.object);
-    let mut res = tokio::time::timeout(Duration::from_secs(20), client.get(&url).send()).await.map_err(|_| "no answer".to_string())?.map_err(|e| e.to_string())?;
+    let res = tokio::time::timeout(Duration::from_secs(20), client.get(&url).send()).await.map_err(|_| "no answer".to_string())?.map_err(|e| e.to_string())?;
+    save_checked(res, release, want, dest).await
+}
+
+/// `POST <signer> {keys:["app/<sha>"]}` without a pass, then the link it
+/// answers, over ordinary TLS (it is Kryoto's storage, not a node).
+async fn fetch_signed(signer: &str, release: &AppRelease, want: [u8; 32], dest: &Path, user_agent: &str) -> Result<(), String> {
+    #[derive(Deserialize)]
+    struct Signed {
+        #[serde(default)]
+        links: BTreeMap<String, String>,
+    }
+    let client = reqwest::Client::builder().user_agent(user_agent).connect_timeout(Duration::from_secs(8)).build().map_err(|e| e.to_string())?;
+    let res = tokio::time::timeout(Duration::from_secs(20), client.post(signer).json(&serde_json::json!({ "keys": [release.object] })).send()).await.map_err(|_| "the signer did not answer".to_string())?.map_err(|e| e.to_string())?;
+    if !res.status().is_success() {
+        return Err(format!("the signer answered {}", res.status().as_u16()));
+    }
+    let signed: Signed = tokio::time::timeout(Duration::from_secs(20), res.json()).await.map_err(|_| "the signer stopped".to_string())?.map_err(|_| "the signer's answer does not read".to_string())?;
+    let link = signed.links.get(&release.object).filter(|l| host_ok(l)).ok_or("the signer has no link for it")?;
+    let res = tokio::time::timeout(Duration::from_secs(20), client.get(link).send()).await.map_err(|_| "no answer".to_string())?.map_err(|e| e.to_string())?;
+    save_checked(res, release, want, dest).await
+}
+
+/// The body of `res` into `dest`, only when it is exactly the release's size
+/// and its SHA-256 is `want`.
+async fn save_checked(mut res: reqwest::Response, release: &AppRelease, want: [u8; 32], dest: &Path) -> Result<(), String> {
+    use std::io::Write as _;
     if !res.status().is_success() {
         return Err(format!("answered {}", res.status().as_u16()));
     }
@@ -739,6 +775,11 @@ pub mod tests {
 
     /// A directory signed by the development keys, as kryo.to would sign it.
     pub fn directory(seq: u64, now: u64, nodes: &[(&[u8; 32], &str, [u8; 32])], apps: Value) -> SignedDirectory {
+        directory_with_signers(seq, now, nodes, apps, &[])
+    }
+
+    /// [`directory`] naming `signers`.
+    pub fn directory_with_signers(seq: u64, now: u64, nodes: &[(&[u8; 32], &str, [u8; 32])], apps: Value, signers: &[String]) -> SignedDirectory {
         let dir_key = hex::encode(public_key_of(&DEV_DIRECTORY_SEED).unwrap());
         let delegation = sign(&serde_json::json!({"t": "delegation", "v": 1, "key": dir_key, "not_before": now - 1000, "not_after": now + 86_400 * 30}), &DEV_ROOT_SEED);
         let certs: Vec<Envelope> = nodes
@@ -749,7 +790,7 @@ pub mod tests {
             })
             .collect();
         let catalog = sign(&serde_json::json!({"t": "catalog-root", "v": 1, "seq": seq, "issued": now, "index": format!("catalog/{}", "1".repeat(64)), "images": 0, "apps": apps}), &DEV_DIRECTORY_SEED);
-        let directory = sign(&serde_json::json!({"t": "directory", "v": 1, "seq": seq, "issued": now, "expires": now + 86_400 * 14, "sites": ["https://kryo.to"], "hosts": [], "replicas": 3, "nodes": certs, "revoked": [], "catalog": catalog, "settings": {}}), &DEV_DIRECTORY_SEED);
+        let directory = sign(&serde_json::json!({"t": "directory", "v": 1, "seq": seq, "issued": now, "expires": now + 86_400 * 14, "sites": ["https://kryo.to"], "hosts": [], "signers": signers, "replicas": 3, "nodes": certs, "revoked": [], "catalog": catalog, "settings": {}}), &DEV_DIRECTORY_SEED);
         SignedDirectory { directory, delegation, delegations: vec![] }
     }
 
@@ -791,14 +832,14 @@ pub mod tests {
         let sha = "ab".repeat(32);
         let apps = serde_json::json!({
             "launcher": {"windows-x86_64": {"version": "9.0.0", "pub_date": "2026-12-27T00:00:00Z", "notes": "n", "object": format!("app/{sha}"), "size": 10, "signature": "sig"}},
-            "mobile": {"android": {"version": "1.0.0", "object": "packs/".to_string() + &sha, "size": 10, "signature": ""}},
+            "mobile": {"android-arm64-v8a": {"version": "1.0.0", "object": "packs/".to_string() + &sha, "size": 10, "signature": ""}},
         });
         let signed = directory(5, now, &[(&[1; 32], "https://203.0.113.5:7443", [9; 32])], apps);
         let checked = signed.check(&trusted_roots(), now).unwrap();
         let (platform, r) = checked.app_release("launcher", &["windows-x86_64-nsis".into(), "windows-x86_64".into()]).unwrap();
         assert_eq!((platform.as_str(), r.version.as_str(), r.size), ("windows-x86_64", "9.0.0", 10));
         // Not an app/ key: never taken.
-        assert!(checked.app_release("mobile", &["android".into()]).is_none());
+        assert!(checked.app_release("mobile", &["android-arm64-v8a".into()]).is_none());
         assert!(checked.app_release("forge", &["windows-x86_64".into()]).is_none());
         assert_eq!(checked.nodes.len(), 1);
         // Signed by a key the root never delegated: refused.
@@ -879,6 +920,47 @@ pub mod tests {
         });
     }
 
+    /// Every node fails: the directory's signer gives a link to Kryoto's
+    /// storage, asked without a pass, and the file from there is checked the
+    /// same way (a damaged one never lands).
+    #[test]
+    fn falls_back_to_the_signers_when_every_node_fails() {
+        let rt = tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap();
+        rt.block_on(async {
+            let body = b"a signed installer".to_vec();
+            let sha = hex::encode(sha256(&body));
+            let release = AppRelease { version: "9.0.0".into(), pub_date: String::new(), notes: String::new(), object: format!("app/{sha}"), size: body.len() as u64, signature: String::new() };
+            let damaged = stand_in::Node::start(b"a damaged installer".to_vec()).await;
+            let good = stand_in::Signer::start(release.object.clone(), body.clone()).await;
+            let bad = stand_in::Signer::start(release.object.clone(), b"a damaged installer!".to_vec()).await;
+            let now = now();
+            let dir = tempfile_dir();
+            let dest = dir.join("update.bin");
+
+            // The node is damaged, the first signer's file too, the second one's is right.
+            let signed = directory_with_signers(1, now, &[(&[2; 32], &damaged.url, damaged.spki)], serde_json::json!({}), &[bad.url.clone(), good.url.clone()]);
+            let checked = signed.check(&trusted_roots(), now).unwrap();
+            assert_eq!(checked.signers.len(), 2);
+            fetch_app(&checked, &release, &dest, "test").await.expect("through the signer");
+            assert_eq!(std::fs::read(&dest).unwrap(), body);
+            let asked = good.asked();
+            assert_eq!(asked.len(), 1);
+            assert_eq!(asked[0].0, serde_json::json!({ "keys": [release.object] }));
+            assert!(!asked[0].1, "an app/ key is asked for without a pass");
+            std::fs::remove_file(&dest).unwrap();
+
+            // Only the damaged signer: refused, nothing left behind.
+            let checked = directory_with_signers(2, now, &[], serde_json::json!({}), std::slice::from_ref(&bad.url)).check(&trusted_roots(), now).unwrap();
+            assert!(fetch_app(&checked, &release, &dest, "test").await.is_err());
+            assert!(!dest.exists() && !dest.with_extension("part").exists());
+
+            // A signer address that is not https (outside a debug build's localhost) is never asked.
+            let checked = directory_with_signers(3, now, &[], serde_json::json!({}), &["ftp://x/nodes/sign".into()]).check(&trusted_roots(), now).unwrap();
+            assert!(fetch_app(&checked, &release, &dest, "test").await.is_err());
+            let _ = std::fs::remove_dir_all(&dir);
+        });
+    }
+
     /// The whole chain with kryo.to down: the kept directory names a node,
     /// the node serves a newer directory, its catalog names a newer launcher.
     #[test]
@@ -931,6 +1013,68 @@ pub mod tests {
             pub url: String,
             pub spki: [u8; 32],
             directory: Arc<Mutex<Vec<u8>>>,
+        }
+
+        /// A stand-in for dl.kryo.to's `/nodes/sign` and Mocha, plain HTTP on
+        /// 127.0.0.1 (a debug build takes that): `POST /nodes/sign` answers a
+        /// link for `key`, `GET /mocha/file` the body. It notes each sign
+        /// request's body and whether it carried an Authorization header.
+        pub struct Signer {
+            pub url: String,
+            asked: Arc<Mutex<Vec<(serde_json::Value, bool)>>>,
+        }
+
+        impl Signer {
+            pub async fn start(key: String, body: Vec<u8>) -> Signer {
+                let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+                let base = format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port());
+                let asked = Arc::new(Mutex::new(Vec::new()));
+                let (noted, link) = (asked.clone(), format!("{base}/mocha/file"));
+                tokio::spawn(async move {
+                    while let Ok((mut socket, _)) = listener.accept().await {
+                        let (key, body, noted, link) = (key.clone(), body.clone(), noted.clone(), link.clone());
+                        tokio::spawn(async move {
+                            let mut got = Vec::new();
+                            let mut buf = [0u8; 4096];
+                            let head_end = loop {
+                                match socket.read(&mut buf).await {
+                                    Ok(0) | Err(_) => return,
+                                    Ok(n) => got.extend_from_slice(&buf[..n]),
+                                }
+                                if let Some(i) = got.windows(4).position(|w| w == b"\r\n\r\n") {
+                                    break i + 4;
+                                }
+                            };
+                            let head = String::from_utf8_lossy(&got[..head_end]).to_ascii_lowercase();
+                            let length: usize = head.lines().find_map(|l| l.strip_prefix("content-length:")).and_then(|v| v.trim().parse().ok()).unwrap_or(0);
+                            while got.len() < head_end + length {
+                                match socket.read(&mut buf).await {
+                                    Ok(0) | Err(_) => return,
+                                    Ok(n) => got.extend_from_slice(&buf[..n]),
+                                }
+                            }
+                            let answer = if head.starts_with("post /nodes/sign ") {
+                                let sent: serde_json::Value = serde_json::from_slice(&got[head_end..head_end + length]).unwrap_or_default();
+                                noted.lock().unwrap().push((sent, head.contains("\nauthorization:")));
+                                serde_json::to_vec(&serde_json::json!({ "links": { key: link }, "failed": [] })).unwrap()
+                            } else if head.starts_with("get /mocha/file ") {
+                                body
+                            } else {
+                                let _ = socket.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").await;
+                                return;
+                            };
+                            let _ = socket.write_all(format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", answer.len()).as_bytes()).await;
+                            let _ = socket.write_all(&answer).await;
+                            let _ = socket.shutdown().await;
+                        });
+                    }
+                });
+                Signer { url: format!("{base}/nodes/sign"), asked }
+            }
+
+            pub fn asked(&self) -> Vec<(serde_json::Value, bool)> {
+                self.asked.lock().unwrap().clone()
+            }
         }
 
         impl Node {
