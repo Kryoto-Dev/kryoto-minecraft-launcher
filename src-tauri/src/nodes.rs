@@ -40,7 +40,11 @@ use serde_json::Value;
 /// The root public keys built into the apps (kryoto-depot `ROOT_KEYS`). Empty
 /// until the owner makes the root key; with none, a release build takes no
 /// directory and never updates from the nodes.
-pub const ROOT_KEYS: &[[u8; 32]] = &[];
+/// Kryoto's root, made 2026-12-27 (public key 863e0032...7801af).
+pub const ROOT_KEYS: &[[u8; 32]] = &[[
+    0x86, 0x3e, 0x00, 0x32, 0x9c, 0x87, 0xd4, 0xd8, 0x3a, 0xd7, 0xf7, 0x38, 0x27, 0xee, 0x51, 0x47,
+    0xac, 0xea, 0x3b, 0x62, 0x88, 0x43, 0xa0, 0xf3, 0x7c, 0x9a, 0x52, 0x93, 0x24, 0x78, 0x01, 0xaf,
+]];
 
 /// kryoto-depot's development root: debug builds and tests only.
 pub const DEV_ROOT_SEED: [u8; 32] = *b"kryoto-nodes-development-root-k!";
@@ -76,7 +80,9 @@ const NODES_TRIED: usize = 8;
 
 /// Seconds since 1970 (UTC).
 pub fn now() -> u64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
 }
 
 pub fn sha256(bytes: &[u8]) -> [u8; 32] {
@@ -132,9 +138,17 @@ impl Envelope {
         if !trusted.contains(&key) {
             return Err("it is not signed by a key Kryoto trusts".into());
         }
-        let bytes = b64().decode(&self.payload).map_err(|_| "its payload is not base64url")?;
-        let sig = b64().decode(&self.sig).map_err(|_| "its signature is not base64url")?;
-        if sig.len() != 64 || UnparsedPublicKey::new(&ED25519, key).verify(&bytes, &sig).is_err() {
+        let bytes = b64()
+            .decode(&self.payload)
+            .map_err(|_| "its payload is not base64url")?;
+        let sig = b64()
+            .decode(&self.sig)
+            .map_err(|_| "its signature is not base64url")?;
+        if sig.len() != 64
+            || UnparsedPublicKey::new(&ED25519, key)
+                .verify(&bytes, &sig)
+                .is_err()
+        {
             return Err("its signature does not match".into());
         }
         Ok(bytes)
@@ -193,19 +207,32 @@ impl NodeCert {
     }
 
     fn usable(&self) -> bool {
-        self.node_key().is_some() && self.spki().is_some() && self.weight.is_finite() && self.weight > 0.0 && self.weight <= 1e9 && node_url_ok(&self.url)
+        self.node_key().is_some()
+            && self.spki().is_some()
+            && self.weight.is_finite()
+            && self.weight > 0.0
+            && self.weight <= 1e9
+            && node_url_ok(&self.url)
     }
 }
 
 /// `https://<host>[:<port>]`, nothing more (kryoto-depot `node_url_ok`).
 pub fn node_url_ok(url: &str) -> bool {
-    let Some(rest) = url.strip_prefix("https://") else { return false };
+    let Some(rest) = url.strip_prefix("https://") else {
+        return false;
+    };
     if rest.is_empty() || rest.len() > 260 {
         return false;
     }
     let port = if let Some(v6) = rest.strip_prefix('[') {
-        let Some((inside, after)) = v6.split_once(']') else { return false };
-        if inside.is_empty() || !inside.bytes().all(|b| b.is_ascii_hexdigit() || b == b':' || b == b'.') {
+        let Some((inside, after)) = v6.split_once(']') else {
+            return false;
+        };
+        if inside.is_empty()
+            || !inside
+                .bytes()
+                .all(|b| b.is_ascii_hexdigit() || b == b':' || b == b'.')
+        {
             return false;
         }
         match after {
@@ -220,14 +247,23 @@ pub fn node_url_ok(url: &str) -> bool {
             Some((h, p)) => (h, Some(p)),
             None => (rest, None),
         };
-        if host.is_empty() || !host.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-')) {
+        if host.is_empty()
+            || !host
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-'))
+        {
             return false;
         }
         port
     };
     match port {
         None => true,
-        Some(p) => !p.is_empty() && p.len() <= 5 && p.bytes().all(|b| b.is_ascii_digit()) && p.parse::<u16>().is_ok_and(|n| n > 0),
+        Some(p) => {
+            !p.is_empty()
+                && p.len() <= 5
+                && p.bytes().all(|b| b.is_ascii_digit())
+                && p.parse::<u16>().is_ok_and(|n| n > 0)
+        }
     }
 }
 
@@ -312,7 +348,9 @@ impl SignedDirectory {
             }
         }
         let directory: Directory = self.directory.open(&[signer], "directory")?;
-        if directory.expires <= directory.issued || directory.expires - directory.issued > MAX_DIRECTORY_SECS {
+        if directory.expires <= directory.issued
+            || directory.expires - directory.issued > MAX_DIRECTORY_SECS
+        {
             return Err("a directory issued for longer than 14 days".into());
         }
         if directory.issued > now + 86_400 {
@@ -327,14 +365,27 @@ impl SignedDirectory {
             .nodes
             .iter()
             .filter_map(|env| env.open::<NodeCert>(&keys, "node-cert").ok())
-            .filter(|c| c.usable() && !revoked.contains(c.node.as_str()) && c.not_after >= directory.issued && c.not_after <= directory.issued + MAX_CERT_SECS)
+            .filter(|c| {
+                c.usable()
+                    && !revoked.contains(c.node.as_str())
+                    && c.not_after >= directory.issued
+                    && c.not_after <= directory.issued + MAX_CERT_SECS
+            })
             .filter(|c| seen.insert(c.node.clone()))
             .collect();
         let catalog = match &directory.catalog {
             Some(env) => env.open::<CatalogRoot>(&keys, "catalog-root")?,
             None => CatalogRoot::default(),
         };
-        Ok(CheckedDirectory { seq: directory.seq, expires: directory.expires, hosts: directory.hosts, signers: directory.signers, nodes, apps: catalog.apps, signed: self.clone() })
+        Ok(CheckedDirectory {
+            seq: directory.seq,
+            expires: directory.expires,
+            hosts: directory.hosts,
+            signers: directory.signers,
+            nodes,
+            apps: catalog.apps,
+            signed: self.clone(),
+        })
     }
 }
 
@@ -343,13 +394,27 @@ impl CheckedDirectory {
     /// its object is an `app/` key. Never Forge's (CONTRACT.md, decision 20).
     pub fn app_release(&self, app: &str, platforms: &[String]) -> Option<(String, AppRelease)> {
         let by_platform = self.apps.get(app)?;
-        platforms.iter().find_map(|p| by_platform.get(p).filter(|r| is_app_key(&r.object) && r.size > 0 && r.size <= MAX_APP_BYTES && !r.version.is_empty()).map(|r| (p.clone(), r.clone())))
+        platforms.iter().find_map(|p| {
+            by_platform
+                .get(p)
+                .filter(|r| {
+                    is_app_key(&r.object)
+                        && r.size > 0
+                        && r.size <= MAX_APP_BYTES
+                        && !r.version.is_empty()
+                })
+                .map(|r| (p.clone(), r.clone()))
+        })
     }
 
     /// Every node, the best for `key` first. `app/` objects are on every node,
     /// so after the placement's holders the rest still have it.
     pub fn nodes_for(&self, key: &str) -> Vec<&NodeCert> {
-        let weighted: Vec<([u8; 32], f64)> = self.nodes.iter().filter_map(|n| Some((n.node_key()?, n.weight))).collect();
+        let weighted: Vec<([u8; 32], f64)> = self
+            .nodes
+            .iter()
+            .filter_map(|n| Some((n.node_key()?, n.weight)))
+            .collect();
         holders(key, &weighted, weighted.len())
             .into_iter()
             .filter_map(|k| {
@@ -376,7 +441,11 @@ fn unit_hash(key: &str, node: &[u8; 32]) -> f64 {
 /// Weighted rendezvous hashing: the `replicas` best nodes for `key`, best
 /// first; equal scores by public key, lowest first.
 pub fn holders(key: &str, nodes: &[([u8; 32], f64)], replicas: usize) -> Vec<[u8; 32]> {
-    let mut scored: Vec<(f64, [u8; 32])> = nodes.iter().filter(|(_, w)| w.is_finite() && *w > 0.0).map(|(n, w)| (-*w / unit_hash(key, n).ln(), *n)).collect();
+    let mut scored: Vec<(f64, [u8; 32])> = nodes
+        .iter()
+        .filter(|(_, w)| w.is_finite() && *w > 0.0)
+        .map(|(n, w)| (-*w / unit_hash(key, n).ln(), *n))
+        .collect();
     scored.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
     scored.dedup_by(|a, b| a.1 == b.1);
     scored.into_iter().take(replicas).map(|(_, n)| n).collect()
@@ -384,7 +453,8 @@ pub fn holders(key: &str, nodes: &[([u8; 32], f64)], replicas: usize) -> Vec<[u8
 
 /// `app/<64 lowercase hex>` (CONTRACT.md, decision 19).
 pub fn is_app_key(key: &str) -> bool {
-    key.strip_prefix("app/").is_some_and(|h| key_from_hex(h).is_some())
+    key.strip_prefix("app/")
+        .is_some_and(|h| key_from_hex(h).is_some())
 }
 
 /* ── versions ─────────────────────────────────────────────────────── */
@@ -400,13 +470,18 @@ pub fn is_newer(candidate: &str, running: &str) -> bool {
             Some((c, p)) => (c, p.split('.').map(str::to_string).collect()),
             None => (v, Vec::new()),
         };
-        let nums: Vec<u64> = core.split('.').map(|n| n.parse().ok()).collect::<Option<_>>()?;
+        let nums: Vec<u64> = core
+            .split('.')
+            .map(|n| n.parse().ok())
+            .collect::<Option<_>>()?;
         if nums.len() != 3 {
             return None;
         }
         Some(([nums[0], nums[1], nums[2]], pre))
     }
-    let (Some((a, ap)), Some((b, bp))) = (parts(candidate), parts(running)) else { return false };
+    let (Some((a, ap)), Some((b, bp))) = (parts(candidate), parts(running)) else {
+        return false;
+    };
     if a != b {
         return a > b;
     }
@@ -460,31 +535,67 @@ pub mod tls {
     }
 
     impl ServerCertVerifier for Pinned {
-        fn verify_server_cert(&self, end_entity: &CertificateDer<'_>, _intermediates: &[CertificateDer<'_>], _name: &ServerName<'_>, _ocsp: &[u8], _now: UnixTime) -> Result<ServerCertVerified, Error> {
+        fn verify_server_cert(
+            &self,
+            end_entity: &CertificateDer<'_>,
+            _intermediates: &[CertificateDer<'_>],
+            _name: &ServerName<'_>,
+            _ocsp: &[u8],
+            _now: UnixTime,
+        ) -> Result<ServerCertVerified, Error> {
             match spki_sha256(end_entity) {
                 Some(got) if got == self.spki_sha256 => Ok(ServerCertVerified::assertion()),
-                Some(_) => Err(Error::General("the node's key is not the one its certificate names".into())),
-                None => Err(Error::General("the node's certificate does not read".into())),
+                Some(_) => Err(Error::General(
+                    "the node's key is not the one its certificate names".into(),
+                )),
+                None => Err(Error::General(
+                    "the node's certificate does not read".into(),
+                )),
             }
         }
 
-        fn verify_tls12_signature(&self, message: &[u8], cert: &CertificateDer<'_>, dss: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, Error> {
-            verify_tls12_signature(message, cert, dss, &self.provider.signature_verification_algorithms)
+        fn verify_tls12_signature(
+            &self,
+            message: &[u8],
+            cert: &CertificateDer<'_>,
+            dss: &DigitallySignedStruct,
+        ) -> Result<HandshakeSignatureValid, Error> {
+            verify_tls12_signature(
+                message,
+                cert,
+                dss,
+                &self.provider.signature_verification_algorithms,
+            )
         }
 
-        fn verify_tls13_signature(&self, message: &[u8], cert: &CertificateDer<'_>, dss: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, Error> {
-            verify_tls13_signature(message, cert, dss, &self.provider.signature_verification_algorithms)
+        fn verify_tls13_signature(
+            &self,
+            message: &[u8],
+            cert: &CertificateDer<'_>,
+            dss: &DigitallySignedStruct,
+        ) -> Result<HandshakeSignatureValid, Error> {
+            verify_tls13_signature(
+                message,
+                cert,
+                dss,
+                &self.provider.signature_verification_algorithms,
+            )
         }
 
         fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
-            self.provider.signature_verification_algorithms.supported_schemes()
+            self.provider
+                .signature_verification_algorithms
+                .supported_schemes()
         }
     }
 
     /// A TLS config that takes only the certificate whose key hashes to `spki_sha256`.
     pub fn pinned_config(spki_sha256: [u8; 32]) -> rustls::ClientConfig {
         let provider = Arc::new(rustls::crypto::ring::default_provider());
-        let verifier = Arc::new(Pinned { spki_sha256, provider: provider.clone() });
+        let verifier = Arc::new(Pinned {
+            spki_sha256,
+            provider: provider.clone(),
+        });
         let mut config = rustls::ClientConfig::builder_with_provider(provider)
             .with_protocol_versions(&[&rustls::version::TLS13, &rustls::version::TLS12])
             .expect("TLS versions")
@@ -526,14 +637,19 @@ pub struct Sources {
 /// An address a directory may come from: `https://` only; `http://localhost`
 /// in a debug build (CONTRACT.md, decision 12).
 pub fn host_ok(url: &str) -> bool {
-    url.starts_with("https://") || (cfg!(debug_assertions) && (url.starts_with("http://localhost") || url.starts_with("http://127.0.0.1")))
+    url.starts_with("https://")
+        || (cfg!(debug_assertions)
+            && (url.starts_with("http://localhost") || url.starts_with("http://127.0.0.1")))
 }
 
 async fn read_directory(res: reqwest::Response) -> Result<SignedDirectory, String> {
     if !res.status().is_success() {
         return Err(format!("answered {}", res.status().as_u16()));
     }
-    if res.content_length().is_some_and(|n| n > MAX_DIRECTORY_BYTES as u64) {
+    if res
+        .content_length()
+        .is_some_and(|n| n > MAX_DIRECTORY_BYTES as u64)
+    {
         return Err("too big".into());
     }
     let mut res = res;
@@ -548,7 +664,12 @@ async fn read_directory(res: reqwest::Response) -> Result<SignedDirectory, Strin
 }
 
 /// The newest of `best` and `signed`, when `signed` checks out.
-fn take(best: &mut Option<CheckedDirectory>, signed: SignedDirectory, roots: &[[u8; 32]], now: u64) -> bool {
+fn take(
+    best: &mut Option<CheckedDirectory>,
+    signed: SignedDirectory,
+    roots: &[[u8; 32]],
+    now: u64,
+) -> bool {
     match signed.check(roots, now) {
         Ok(c) if best.as_ref().is_none_or(|b| c.seq > b.seq) => {
             *best = Some(c);
@@ -570,7 +691,10 @@ pub async fn newest_directory(sources: &Sources) -> Result<CheckedDirectory, Str
     if let Ok(Some(signed)) = serde_json::from_str::<Option<SignedDirectory>>(sources.built_in) {
         take(&mut best, signed, &roots, now);
     }
-    let kept_seq = match std::fs::read_to_string(&sources.kept).ok().and_then(|t| serde_json::from_str::<SignedDirectory>(&t).ok()) {
+    let kept_seq = match std::fs::read_to_string(&sources.kept)
+        .ok()
+        .and_then(|t| serde_json::from_str::<SignedDirectory>(&t).ok())
+    {
         Some(signed) => {
             take(&mut best, signed.clone(), &roots, now);
             signed.check(&roots, now).ok().map(|c| c.seq)
@@ -578,32 +702,62 @@ pub async fn newest_directory(sources: &Sources) -> Result<CheckedDirectory, Str
         None => None,
     };
 
-    let site = reqwest::Client::builder().user_agent(&sources.user_agent).timeout(Duration::from_secs(20)).build().map_err(|e| e.to_string())?;
+    let site = reqwest::Client::builder()
+        .user_agent(&sources.user_agent)
+        .timeout(Duration::from_secs(20))
+        .build()
+        .map_err(|e| e.to_string())?;
     let url = format!("{}/api/nodes/directory", sources.site.trim_end_matches('/'));
     let from_site = match site.get(&url).send().await {
-        Ok(res) => read_directory(res).await.map(|signed| take(&mut best, signed, &roots, now)).is_ok(),
+        Ok(res) => read_directory(res)
+            .await
+            .map(|signed| take(&mut best, signed, &roots, now))
+            .is_ok(),
         Err(_) => false,
     };
 
     if !from_site {
         // kryo.to did not answer: the Worker and the hosts, then the nodes, side by side.
-        let mut hosts: Vec<String> = Some(sources.worker.trim().trim_end_matches('/').to_string()).filter(|u| !u.is_empty() && host_ok(u)).into_iter().collect();
+        let mut hosts: Vec<String> = Some(sources.worker.trim().trim_end_matches('/').to_string())
+            .filter(|u| !u.is_empty() && host_ok(u))
+            .into_iter()
+            .collect();
         if let Some(b) = &best {
-            hosts.extend(b.hosts.iter().filter(|u| u.starts_with("https://")).map(|u| u.trim_end_matches('/').to_string()));
+            hosts.extend(
+                b.hosts
+                    .iter()
+                    .filter(|u| u.starts_with("https://"))
+                    .map(|u| u.trim_end_matches('/').to_string()),
+            );
         }
         let mut seen = HashSet::new();
         hosts.retain(|h| seen.insert(h.clone()));
         let mut asks = tokio::task::JoinSet::new();
         for host in hosts {
             let client = site.clone();
-            asks.spawn(async move { read_directory(client.get(format!("{host}/directory")).send().await.map_err(|e| e.to_string())?).await });
+            asks.spawn(async move {
+                read_directory(
+                    client
+                        .get(format!("{host}/directory"))
+                        .send()
+                        .await
+                        .map_err(|e| e.to_string())?,
+                )
+                .await
+            });
         }
         if let Some(b) = &best {
             for node in b.nodes.iter().take(NODES_ASKED) {
                 let (url, pin, ua) = (node.url.clone(), node.spki(), sources.user_agent.clone());
                 asks.spawn(async move {
                     let client = node_client(pin.ok_or("no pin")?, &ua)?;
-                    let res = tokio::time::timeout(Duration::from_secs(20), client.get(format!("{url}/directory")).send()).await.map_err(|_| "no answer".to_string())?.map_err(|e| e.to_string())?;
+                    let res = tokio::time::timeout(
+                        Duration::from_secs(20),
+                        client.get(format!("{url}/directory")).send(),
+                    )
+                    .await
+                    .map_err(|_| "no answer".to_string())?
+                    .map_err(|e| e.to_string())?;
                     read_directory(res).await
                 });
             }
@@ -636,13 +790,22 @@ pub async fn newest_directory(sources: &Sources) -> Result<CheckedDirectory, Str
 /// decisions 24 and 30). Either way the bytes are checked against the
 /// object's SHA-256 and the release's size; nothing is left at `dest` unless
 /// they matched.
-pub async fn fetch_app(directory: &CheckedDirectory, release: &AppRelease, dest: &Path, user_agent: &str) -> Result<(), String> {
+pub async fn fetch_app(
+    directory: &CheckedDirectory,
+    release: &AppRelease,
+    dest: &Path,
+    user_agent: &str,
+) -> Result<(), String> {
     if !is_app_key(&release.object) || release.size == 0 || release.size > MAX_APP_BYTES {
         return Err("The catalog names something that is not an app file.".into());
     }
     let want = key_from_hex(&release.object["app/".len()..]).ok_or("not an app key")?;
     let mut last = String::from("the directory lists no nodes and no signers");
-    for node in directory.nodes_for(&release.object).into_iter().take(NODES_TRIED) {
+    for node in directory
+        .nodes_for(&release.object)
+        .into_iter()
+        .take(NODES_TRIED)
+    {
         match fetch_from(node, release, want, dest, user_agent).await {
             Ok(()) => return Ok(()),
             Err(e) => last = e,
@@ -654,38 +817,83 @@ pub async fn fetch_app(directory: &CheckedDirectory, release: &AppRelease, dest:
             Err(e) => last = e,
         }
     }
-    Err(format!("Neither the Kryoto Nodes nor Kryoto's storage gave the update ({last})."))
+    Err(format!(
+        "Neither the Kryoto Nodes nor Kryoto's storage gave the update ({last})."
+    ))
 }
 
-async fn fetch_from(node: &NodeCert, release: &AppRelease, want: [u8; 32], dest: &Path, user_agent: &str) -> Result<(), String> {
+async fn fetch_from(
+    node: &NodeCert,
+    release: &AppRelease,
+    want: [u8; 32],
+    dest: &Path,
+    user_agent: &str,
+) -> Result<(), String> {
     let client = node_client(node.spki().ok_or("no pin")?, user_agent)?;
     let url = format!("{}/o/{}", node.url, release.object);
-    let res = tokio::time::timeout(Duration::from_secs(20), client.get(&url).send()).await.map_err(|_| "no answer".to_string())?.map_err(|e| e.to_string())?;
+    let res = tokio::time::timeout(Duration::from_secs(20), client.get(&url).send())
+        .await
+        .map_err(|_| "no answer".to_string())?
+        .map_err(|e| e.to_string())?;
     save_checked(res, release, want, dest).await
 }
 
 /// `POST <signer> {keys:["app/<sha>"]}` without a pass, then the link it
 /// answers, over ordinary TLS (it is Kryoto's storage, not a node).
-async fn fetch_signed(signer: &str, release: &AppRelease, want: [u8; 32], dest: &Path, user_agent: &str) -> Result<(), String> {
+async fn fetch_signed(
+    signer: &str,
+    release: &AppRelease,
+    want: [u8; 32],
+    dest: &Path,
+    user_agent: &str,
+) -> Result<(), String> {
     #[derive(Deserialize)]
     struct Signed {
         #[serde(default)]
         links: BTreeMap<String, String>,
     }
-    let client = reqwest::Client::builder().user_agent(user_agent).connect_timeout(Duration::from_secs(8)).build().map_err(|e| e.to_string())?;
-    let res = tokio::time::timeout(Duration::from_secs(20), client.post(signer).json(&serde_json::json!({ "keys": [release.object] })).send()).await.map_err(|_| "the signer did not answer".to_string())?.map_err(|e| e.to_string())?;
+    let client = reqwest::Client::builder()
+        .user_agent(user_agent)
+        .connect_timeout(Duration::from_secs(8))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let res = tokio::time::timeout(
+        Duration::from_secs(20),
+        client
+            .post(signer)
+            .json(&serde_json::json!({ "keys": [release.object] }))
+            .send(),
+    )
+    .await
+    .map_err(|_| "the signer did not answer".to_string())?
+    .map_err(|e| e.to_string())?;
     if !res.status().is_success() {
         return Err(format!("the signer answered {}", res.status().as_u16()));
     }
-    let signed: Signed = tokio::time::timeout(Duration::from_secs(20), res.json()).await.map_err(|_| "the signer stopped".to_string())?.map_err(|_| "the signer's answer does not read".to_string())?;
-    let link = signed.links.get(&release.object).filter(|l| host_ok(l)).ok_or("the signer has no link for it")?;
-    let res = tokio::time::timeout(Duration::from_secs(20), client.get(link).send()).await.map_err(|_| "no answer".to_string())?.map_err(|e| e.to_string())?;
+    let signed: Signed = tokio::time::timeout(Duration::from_secs(20), res.json())
+        .await
+        .map_err(|_| "the signer stopped".to_string())?
+        .map_err(|_| "the signer's answer does not read".to_string())?;
+    let link = signed
+        .links
+        .get(&release.object)
+        .filter(|l| host_ok(l))
+        .ok_or("the signer has no link for it")?;
+    let res = tokio::time::timeout(Duration::from_secs(20), client.get(link).send())
+        .await
+        .map_err(|_| "no answer".to_string())?
+        .map_err(|e| e.to_string())?;
     save_checked(res, release, want, dest).await
 }
 
 /// The body of `res` into `dest`, only when it is exactly the release's size
 /// and its SHA-256 is `want`.
-async fn save_checked(mut res: reqwest::Response, release: &AppRelease, want: [u8; 32], dest: &Path) -> Result<(), String> {
+async fn save_checked(
+    mut res: reqwest::Response,
+    release: &AppRelease,
+    want: [u8; 32],
+    dest: &Path,
+) -> Result<(), String> {
     use std::io::Write as _;
     if !res.status().is_success() {
         return Err(format!("answered {}", res.status().as_u16()));
@@ -699,7 +907,10 @@ async fn save_checked(mut res: reqwest::Response, release: &AppRelease, want: [u
         let mut hash = ring::digest::Context::new(&ring::digest::SHA256);
         let mut got = 0u64;
         loop {
-            let piece = tokio::time::timeout(Duration::from_secs(30), res.chunk()).await.map_err(|_| "it stopped sending".to_string())?.map_err(|e| e.to_string())?;
+            let piece = tokio::time::timeout(Duration::from_secs(30), res.chunk())
+                .await
+                .map_err(|_| "it stopped sending".to_string())?
+                .map_err(|e| e.to_string())?;
             let Some(piece) = piece else { break };
             got += piece.len() as u64;
             if got > release.size {
@@ -735,13 +946,24 @@ pub struct Found {
 }
 
 /// The directory, then `apps.<app>.<one of platforms>`, when newer than `running`.
-pub async fn find_update(sources: &Sources, app: &str, platforms: &[String], running: &str) -> Result<Option<Found>, String> {
+pub async fn find_update(
+    sources: &Sources,
+    app: &str,
+    platforms: &[String],
+    running: &str,
+) -> Result<Option<Found>, String> {
     let directory = newest_directory(sources).await?;
-    let Some((platform, release)) = directory.app_release(app, platforms) else { return Ok(None) };
+    let Some((platform, release)) = directory.app_release(app, platforms) else {
+        return Ok(None);
+    };
     if !is_newer(&release.version, running) {
         return Ok(None);
     }
-    Ok(Some(Found { platform, release, directory: Arc::new(directory) }))
+    Ok(Some(Found {
+        platform,
+        release,
+        directory: Arc::new(directory),
+    }))
 }
 
 #[cfg(test)]
@@ -751,7 +973,9 @@ pub mod tests {
     pub const DEV_DIRECTORY_SEED: [u8; 32] = *b"kryoto-nodes-development-dir-ky!";
 
     fn fixtures() -> PathBuf {
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join("nodes")
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests")
+            .join("nodes")
     }
 
     /// kryoto-depot `canonical_json` for the payloads these tests sign.
@@ -760,9 +984,18 @@ pub mod tests {
             Value::Object(map) => {
                 let mut keys: Vec<&String> = map.keys().collect();
                 keys.sort_by(|a, b| a.encode_utf16().cmp(b.encode_utf16()));
-                format!("{{{}}}", keys.iter().map(|k| format!("{}:{}", Value::String((*k).clone()), canonical(&map[*k]))).collect::<Vec<_>>().join(","))
+                format!(
+                    "{{{}}}",
+                    keys.iter()
+                        .map(|k| format!("{}:{}", Value::String((*k).clone()), canonical(&map[*k])))
+                        .collect::<Vec<_>>()
+                        .join(",")
+                )
             }
-            Value::Array(items) => format!("[{}]", items.iter().map(canonical).collect::<Vec<_>>().join(",")),
+            Value::Array(items) => format!(
+                "[{}]",
+                items.iter().map(canonical).collect::<Vec<_>>().join(",")
+            ),
             other => other.to_string(),
         }
     }
@@ -770,18 +1003,36 @@ pub mod tests {
     pub fn sign(payload: &Value, seed: &[u8; 32]) -> Envelope {
         let pair = ring::signature::Ed25519KeyPair::from_seed_unchecked(seed).unwrap();
         let bytes = canonical(payload).into_bytes();
-        Envelope { payload: b64().encode(&bytes), sig: b64().encode(pair.sign(&bytes).as_ref()), key: hex::encode(ring::signature::KeyPair::public_key(&pair).as_ref()) }
+        Envelope {
+            payload: b64().encode(&bytes),
+            sig: b64().encode(pair.sign(&bytes).as_ref()),
+            key: hex::encode(ring::signature::KeyPair::public_key(&pair).as_ref()),
+        }
     }
 
     /// A directory signed by the development keys, as kryo.to would sign it.
-    pub fn directory(seq: u64, now: u64, nodes: &[(&[u8; 32], &str, [u8; 32])], apps: Value) -> SignedDirectory {
+    pub fn directory(
+        seq: u64,
+        now: u64,
+        nodes: &[(&[u8; 32], &str, [u8; 32])],
+        apps: Value,
+    ) -> SignedDirectory {
         directory_with_signers(seq, now, nodes, apps, &[])
     }
 
     /// [`directory`] naming `signers`.
-    pub fn directory_with_signers(seq: u64, now: u64, nodes: &[(&[u8; 32], &str, [u8; 32])], apps: Value, signers: &[String]) -> SignedDirectory {
+    pub fn directory_with_signers(
+        seq: u64,
+        now: u64,
+        nodes: &[(&[u8; 32], &str, [u8; 32])],
+        apps: Value,
+        signers: &[String],
+    ) -> SignedDirectory {
         let dir_key = hex::encode(public_key_of(&DEV_DIRECTORY_SEED).unwrap());
-        let delegation = sign(&serde_json::json!({"t": "delegation", "v": 1, "key": dir_key, "not_before": now - 1000, "not_after": now + 86_400 * 30}), &DEV_ROOT_SEED);
+        let delegation = sign(
+            &serde_json::json!({"t": "delegation", "v": 1, "key": dir_key, "not_before": now - 1000, "not_after": now + 86_400 * 30}),
+            &DEV_ROOT_SEED,
+        );
         let certs: Vec<Envelope> = nodes
             .iter()
             .map(|(seed, url, spki)| {
@@ -789,39 +1040,86 @@ pub mod tests {
                 sign(&serde_json::json!({"t": "node-cert", "v": 1, "node": node, "keeper": "k", "url": url, "tls_spki_sha256": hex::encode(spki), "region": "", "weight": 500, "max_players": 8, "not_after": now + 86_400, "public_tls": false}), &DEV_DIRECTORY_SEED)
             })
             .collect();
-        let catalog = sign(&serde_json::json!({"t": "catalog-root", "v": 1, "seq": seq, "issued": now, "index": format!("catalog/{}", "1".repeat(64)), "images": 0, "apps": apps}), &DEV_DIRECTORY_SEED);
-        let directory = sign(&serde_json::json!({"t": "directory", "v": 1, "seq": seq, "issued": now, "expires": now + 86_400 * 14, "sites": ["https://kryo.to"], "hosts": [], "signers": signers, "replicas": 3, "nodes": certs, "revoked": [], "catalog": catalog, "settings": {}}), &DEV_DIRECTORY_SEED);
-        SignedDirectory { directory, delegation, delegations: vec![] }
+        let catalog = sign(
+            &serde_json::json!({"t": "catalog-root", "v": 1, "seq": seq, "issued": now, "index": format!("catalog/{}", "1".repeat(64)), "images": 0, "apps": apps}),
+            &DEV_DIRECTORY_SEED,
+        );
+        let directory = sign(
+            &serde_json::json!({"t": "directory", "v": 1, "seq": seq, "issued": now, "expires": now + 86_400 * 14, "sites": ["https://kryo.to"], "hosts": [], "signers": signers, "replicas": 3, "nodes": certs, "revoked": [], "catalog": catalog, "settings": {}}),
+            &DEV_DIRECTORY_SEED,
+        );
+        SignedDirectory {
+            directory,
+            delegation,
+            delegations: vec![],
+        }
     }
 
     #[test]
     fn opens_the_sites_envelopes() {
-        let text = std::fs::read_to_string(fixtures().join("nodes-envelope-fixture.json")).expect("the fixture");
+        let text = std::fs::read_to_string(fixtures().join("nodes-envelope-fixture.json"))
+            .expect("the fixture");
         let file: Value = serde_json::from_str(&text).unwrap();
         let now = file["now"].as_u64().unwrap();
-        let env = |name: &str| serde_json::from_value::<Envelope>(file["envelopes"][name]["envelope"].clone()).unwrap();
+        let env = |name: &str| {
+            serde_json::from_value::<Envelope>(file["envelopes"][name]["envelope"].clone()).unwrap()
+        };
         let roots = trusted_roots();
         let dir_key = delegated_key(&env("delegation"), &roots, now).expect("the delegation opens");
-        assert_eq!(hex::encode(dir_key), file["keys"]["directory"].as_str().unwrap());
-        let signed = SignedDirectory { directory: env("directory"), delegation: env("delegation"), delegations: vec![] };
-        let checked = signed.check(&roots, now).expect("the site's directory checks out");
+        assert_eq!(
+            hex::encode(dir_key),
+            file["keys"]["directory"].as_str().unwrap()
+        );
+        let signed = SignedDirectory {
+            directory: env("directory"),
+            delegation: env("delegation"),
+            delegations: vec![],
+        };
+        let checked = signed
+            .check(&roots, now)
+            .expect("the site's directory checks out");
         assert!(checked.seq > 0);
         // A directory key is not a root.
         assert!(delegated_key(&env("delegation"), &[dir_key], now).is_err());
         // The catalog root without `apps` reads as having none.
-        assert!(checked.app_release("launcher", &["windows-x86_64".into()]).is_none());
+        assert!(checked
+            .app_release("launcher", &["windows-x86_64".into()])
+            .is_none());
     }
 
     #[test]
     fn placement_matches_the_vectors() {
-        let text = std::fs::read_to_string(fixtures().join("nodes-vectors.json")).expect("the vectors");
+        let text =
+            std::fs::read_to_string(fixtures().join("nodes-vectors.json")).expect("the vectors");
         let file: Value = serde_json::from_str(&text).unwrap();
         let cases = file["cases"].as_array().unwrap();
         assert!(!cases.is_empty());
         for case in cases {
-            let nodes: Vec<([u8; 32], f64)> = case["nodes"].as_array().unwrap().iter().map(|n| (key_from_hex(n["node"].as_str().unwrap()).unwrap(), n["weight"].as_f64().unwrap())).collect();
-            let want: Vec<String> = case["holders"].as_array().unwrap().iter().map(|h| h.as_str().unwrap().to_string()).collect();
-            let got: Vec<String> = holders(case["key"].as_str().unwrap(), &nodes, case["replicas"].as_u64().unwrap() as usize).into_iter().map(hex::encode).collect();
+            let nodes: Vec<([u8; 32], f64)> = case["nodes"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|n| {
+                    (
+                        key_from_hex(n["node"].as_str().unwrap()).unwrap(),
+                        n["weight"].as_f64().unwrap(),
+                    )
+                })
+                .collect();
+            let want: Vec<String> = case["holders"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|h| h.as_str().unwrap().to_string())
+                .collect();
+            let got: Vec<String> = holders(
+                case["key"].as_str().unwrap(),
+                &nodes,
+                case["replicas"].as_u64().unwrap() as usize,
+            )
+            .into_iter()
+            .map(hex::encode)
+            .collect();
             assert_eq!(got, want, "{}", case["name"]);
         }
     }
@@ -834,17 +1132,37 @@ pub mod tests {
             "launcher": {"windows-x86_64": {"version": "9.0.0", "pub_date": "2026-12-27T00:00:00Z", "notes": "n", "object": format!("app/{sha}"), "size": 10, "signature": "sig"}},
             "mobile": {"android-arm64-v8a": {"version": "1.0.0", "object": "packs/".to_string() + &sha, "size": 10, "signature": ""}},
         });
-        let signed = directory(5, now, &[(&[1; 32], "https://203.0.113.5:7443", [9; 32])], apps);
+        let signed = directory(
+            5,
+            now,
+            &[(&[1; 32], "https://203.0.113.5:7443", [9; 32])],
+            apps,
+        );
         let checked = signed.check(&trusted_roots(), now).unwrap();
-        let (platform, r) = checked.app_release("launcher", &["windows-x86_64-nsis".into(), "windows-x86_64".into()]).unwrap();
-        assert_eq!((platform.as_str(), r.version.as_str(), r.size), ("windows-x86_64", "9.0.0", 10));
+        let (platform, r) = checked
+            .app_release(
+                "launcher",
+                &["windows-x86_64-nsis".into(), "windows-x86_64".into()],
+            )
+            .unwrap();
+        assert_eq!(
+            (platform.as_str(), r.version.as_str(), r.size),
+            ("windows-x86_64", "9.0.0", 10)
+        );
         // Not an app/ key: never taken.
-        assert!(checked.app_release("mobile", &["android-arm64-v8a".into()]).is_none());
-        assert!(checked.app_release("forge", &["windows-x86_64".into()]).is_none());
+        assert!(checked
+            .app_release("mobile", &["android-arm64-v8a".into()])
+            .is_none());
+        assert!(checked
+            .app_release("forge", &["windows-x86_64".into()])
+            .is_none());
         assert_eq!(checked.nodes.len(), 1);
         // Signed by a key the root never delegated: refused.
         let mut forged = signed.clone();
-        forged.directory = sign(&serde_json::json!({"t": "directory", "v": 1, "seq": 6, "issued": now, "expires": now + 1000, "replicas": 3}), &[7; 32]);
+        forged.directory = sign(
+            &serde_json::json!({"t": "directory", "v": 1, "seq": 6, "issued": now, "expires": now + 1000, "replicas": 3}),
+            &[7; 32],
+        );
         assert!(forged.check(&trusted_roots(), now).is_err());
         // Nothing trusted, nothing taken.
         assert!(signed.check(&[], now).is_err());
@@ -884,37 +1202,84 @@ pub mod tests {
     /// another key or a wrong size never lands.
     #[test]
     fn fetches_from_a_stand_in_node_over_pinned_tls() {
-        let rt = tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap();
+        let rt = tokio::runtime::Builder::new_multi_thread()
+            .enable_all()
+            .build()
+            .unwrap();
         rt.block_on(async {
             let body = b"a signed installer".to_vec();
             let sha = hex::encode(sha256(&body));
             let good = stand_in::Node::start(body.clone()).await;
             let damaged = stand_in::Node::start(b"a damaged installer".to_vec()).await;
             let now = now();
-            let release = AppRelease { version: "9.0.0".into(), pub_date: String::new(), notes: String::new(), object: format!("app/{sha}"), size: body.len() as u64, signature: String::new() };
+            let release = AppRelease {
+                version: "9.0.0".into(),
+                pub_date: String::new(),
+                notes: String::new(),
+                object: format!("app/{sha}"),
+                size: body.len() as u64,
+                signature: String::new(),
+            };
             let dir = tempfile_dir();
             let dest = dir.join("update.bin");
 
             // The good node alone: fetched and checked.
-            let checked = directory(1, now, &[(&[1; 32], &good.url, good.spki)], serde_json::json!({})).check(&trusted_roots(), now).unwrap();
-            fetch_app(&checked, &release, &dest, "test").await.expect("fetched");
+            let checked = directory(
+                1,
+                now,
+                &[(&[1; 32], &good.url, good.spki)],
+                serde_json::json!({}),
+            )
+            .check(&trusted_roots(), now)
+            .unwrap();
+            fetch_app(&checked, &release, &dest, "test")
+                .await
+                .expect("fetched");
             assert_eq!(std::fs::read(&dest).unwrap(), body);
             std::fs::remove_file(&dest).unwrap();
 
             // The damaged one alone: refused, nothing left behind.
-            let checked = directory(2, now, &[(&[2; 32], &damaged.url, damaged.spki)], serde_json::json!({})).check(&trusted_roots(), now).unwrap();
-            let err = fetch_app(&checked, &release, &dest, "test").await.unwrap_err();
+            let checked = directory(
+                2,
+                now,
+                &[(&[2; 32], &damaged.url, damaged.spki)],
+                serde_json::json!({}),
+            )
+            .check(&trusted_roots(), now)
+            .unwrap();
+            let err = fetch_app(&checked, &release, &dest, "test")
+                .await
+                .unwrap_err();
             assert!(err.contains("size") || err.contains("damaged"), "{err}");
             assert!(!dest.exists() && !dest.with_extension("part").exists());
 
             // The good node named with another node's pin: the handshake fails.
-            let checked = directory(3, now, &[(&[1; 32], &good.url, damaged.spki)], serde_json::json!({})).check(&trusted_roots(), now).unwrap();
+            let checked = directory(
+                3,
+                now,
+                &[(&[1; 32], &good.url, damaged.spki)],
+                serde_json::json!({}),
+            )
+            .check(&trusted_roots(), now)
+            .unwrap();
             assert!(fetch_app(&checked, &release, &dest, "test").await.is_err());
             assert!(!dest.exists());
 
             // Both: whichever comes first, the good copy lands.
-            let checked = directory(4, now, &[(&[2; 32], &damaged.url, damaged.spki), (&[1; 32], &good.url, good.spki)], serde_json::json!({})).check(&trusted_roots(), now).unwrap();
-            fetch_app(&checked, &release, &dest, "test").await.expect("the good node");
+            let checked = directory(
+                4,
+                now,
+                &[
+                    (&[2; 32], &damaged.url, damaged.spki),
+                    (&[1; 32], &good.url, good.spki),
+                ],
+                serde_json::json!({}),
+            )
+            .check(&trusted_roots(), now)
+            .unwrap();
+            fetch_app(&checked, &release, &dest, "test")
+                .await
+                .expect("the good node");
             assert_eq!(std::fs::read(&dest).unwrap(), body);
             let _ = std::fs::remove_dir_all(&dir);
         });
@@ -925,23 +1290,43 @@ pub mod tests {
     /// same way (a damaged one never lands).
     #[test]
     fn falls_back_to_the_signers_when_every_node_fails() {
-        let rt = tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap();
+        let rt = tokio::runtime::Builder::new_multi_thread()
+            .enable_all()
+            .build()
+            .unwrap();
         rt.block_on(async {
             let body = b"a signed installer".to_vec();
             let sha = hex::encode(sha256(&body));
-            let release = AppRelease { version: "9.0.0".into(), pub_date: String::new(), notes: String::new(), object: format!("app/{sha}"), size: body.len() as u64, signature: String::new() };
+            let release = AppRelease {
+                version: "9.0.0".into(),
+                pub_date: String::new(),
+                notes: String::new(),
+                object: format!("app/{sha}"),
+                size: body.len() as u64,
+                signature: String::new(),
+            };
             let damaged = stand_in::Node::start(b"a damaged installer".to_vec()).await;
             let good = stand_in::Signer::start(release.object.clone(), body.clone()).await;
-            let bad = stand_in::Signer::start(release.object.clone(), b"a damaged installer!".to_vec()).await;
+            let bad =
+                stand_in::Signer::start(release.object.clone(), b"a damaged installer!".to_vec())
+                    .await;
             let now = now();
             let dir = tempfile_dir();
             let dest = dir.join("update.bin");
 
             // The node is damaged, the first signer's file too, the second one's is right.
-            let signed = directory_with_signers(1, now, &[(&[2; 32], &damaged.url, damaged.spki)], serde_json::json!({}), &[bad.url.clone(), good.url.clone()]);
+            let signed = directory_with_signers(
+                1,
+                now,
+                &[(&[2; 32], &damaged.url, damaged.spki)],
+                serde_json::json!({}),
+                &[bad.url.clone(), good.url.clone()],
+            );
             let checked = signed.check(&trusted_roots(), now).unwrap();
             assert_eq!(checked.signers.len(), 2);
-            fetch_app(&checked, &release, &dest, "test").await.expect("through the signer");
+            fetch_app(&checked, &release, &dest, "test")
+                .await
+                .expect("through the signer");
             assert_eq!(std::fs::read(&dest).unwrap(), body);
             let asked = good.asked();
             assert_eq!(asked.len(), 1);
@@ -950,12 +1335,28 @@ pub mod tests {
             std::fs::remove_file(&dest).unwrap();
 
             // Only the damaged signer: refused, nothing left behind.
-            let checked = directory_with_signers(2, now, &[], serde_json::json!({}), std::slice::from_ref(&bad.url)).check(&trusted_roots(), now).unwrap();
+            let checked = directory_with_signers(
+                2,
+                now,
+                &[],
+                serde_json::json!({}),
+                std::slice::from_ref(&bad.url),
+            )
+            .check(&trusted_roots(), now)
+            .unwrap();
             assert!(fetch_app(&checked, &release, &dest, "test").await.is_err());
             assert!(!dest.exists() && !dest.with_extension("part").exists());
 
             // A signer address that is not https (outside a debug build's localhost) is never asked.
-            let checked = directory_with_signers(3, now, &[], serde_json::json!({}), &["ftp://x/nodes/sign".into()]).check(&trusted_roots(), now).unwrap();
+            let checked = directory_with_signers(
+                3,
+                now,
+                &[],
+                serde_json::json!({}),
+                &["ftp://x/nodes/sign".into()],
+            )
+            .check(&trusted_roots(), now)
+            .unwrap();
             assert!(fetch_app(&checked, &release, &dest, "test").await.is_err());
             let _ = std::fs::remove_dir_all(&dir);
         });
@@ -965,7 +1366,10 @@ pub mod tests {
     /// the node serves a newer directory, its catalog names a newer launcher.
     #[test]
     fn finds_an_update_through_a_node_when_the_site_is_down() {
-        let rt = tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap();
+        let rt = tokio::runtime::Builder::new_multi_thread()
+            .enable_all()
+            .build()
+            .unwrap();
         rt.block_on(async {
             let now = now();
             let sha = "cd".repeat(32);
@@ -991,7 +1395,11 @@ pub mod tests {
     }
 
     fn tempfile_dir() -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("kryoto-nodes-test-{}-{}", std::process::id(), rand_suffix()));
+        let dir = std::env::temp_dir().join(format!(
+            "kryoto-nodes-test-{}-{}",
+            std::process::id(),
+            rand_suffix()
+        ));
         std::fs::create_dir_all(&dir).unwrap();
         dir
     }
@@ -1032,7 +1440,8 @@ pub mod tests {
                 let (noted, link) = (asked.clone(), format!("{base}/mocha/file"));
                 tokio::spawn(async move {
                     while let Ok((mut socket, _)) = listener.accept().await {
-                        let (key, body, noted, link) = (key.clone(), body.clone(), noted.clone(), link.clone());
+                        let (key, body, noted, link) =
+                            (key.clone(), body.clone(), noted.clone(), link.clone());
                         tokio::spawn(async move {
                             let mut got = Vec::new();
                             let mut buf = [0u8; 4096];
@@ -1045,8 +1454,13 @@ pub mod tests {
                                     break i + 4;
                                 }
                             };
-                            let head = String::from_utf8_lossy(&got[..head_end]).to_ascii_lowercase();
-                            let length: usize = head.lines().find_map(|l| l.strip_prefix("content-length:")).and_then(|v| v.trim().parse().ok()).unwrap_or(0);
+                            let head =
+                                String::from_utf8_lossy(&got[..head_end]).to_ascii_lowercase();
+                            let length: usize = head
+                                .lines()
+                                .find_map(|l| l.strip_prefix("content-length:"))
+                                .and_then(|v| v.trim().parse().ok())
+                                .unwrap_or(0);
                             while got.len() < head_end + length {
                                 match socket.read(&mut buf).await {
                                     Ok(0) | Err(_) => return,
@@ -1054,9 +1468,17 @@ pub mod tests {
                                 }
                             }
                             let answer = if head.starts_with("post /nodes/sign ") {
-                                let sent: serde_json::Value = serde_json::from_slice(&got[head_end..head_end + length]).unwrap_or_default();
-                                noted.lock().unwrap().push((sent, head.contains("\nauthorization:")));
-                                serde_json::to_vec(&serde_json::json!({ "links": { key: link }, "failed": [] })).unwrap()
+                                let sent: serde_json::Value =
+                                    serde_json::from_slice(&got[head_end..head_end + length])
+                                        .unwrap_or_default();
+                                noted
+                                    .lock()
+                                    .unwrap()
+                                    .push((sent, head.contains("\nauthorization:")));
+                                serde_json::to_vec(
+                                    &serde_json::json!({ "links": { key: link }, "failed": [] }),
+                                )
+                                .unwrap()
                             } else if head.starts_with("get /mocha/file ") {
                                 body
                             } else {
@@ -1069,7 +1491,10 @@ pub mod tests {
                         });
                     }
                 });
-                Signer { url: format!("{base}/nodes/sign"), asked }
+                Signer {
+                    url: format!("{base}/nodes/sign"),
+                    asked,
+                }
             }
 
             pub fn asked(&self) -> Vec<(serde_json::Value, bool)> {
@@ -1082,23 +1507,32 @@ pub mod tests {
                 let cert = rcgen::generate_simple_self_signed(vec!["localhost".into()]).unwrap();
                 let der = cert.cert.der().clone();
                 let spki = super::super::tls::spki_sha256(&der).unwrap();
-                let key = rustls::pki_types::PrivateKeyDer::Pkcs8(cert.key_pair.serialize_der().into());
-                let config = rustls::ServerConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
-                    .with_safe_default_protocol_versions()
-                    .unwrap()
-                    .with_no_client_auth()
-                    .with_single_cert(vec![der], key)
-                    .unwrap();
+                let key =
+                    rustls::pki_types::PrivateKeyDer::Pkcs8(cert.key_pair.serialize_der().into());
+                let config = rustls::ServerConfig::builder_with_provider(Arc::new(
+                    rustls::crypto::ring::default_provider(),
+                ))
+                .with_safe_default_protocol_versions()
+                .unwrap()
+                .with_no_client_auth()
+                .with_single_cert(vec![der], key)
+                .unwrap();
                 let acceptor = tokio_rustls::TlsAcceptor::from(Arc::new(config));
                 let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-                let url = format!("https://127.0.0.1:{}", listener.local_addr().unwrap().port());
+                let url = format!(
+                    "https://127.0.0.1:{}",
+                    listener.local_addr().unwrap().port()
+                );
                 let directory = Arc::new(Mutex::new(Vec::new()));
                 let served = directory.clone();
                 tokio::spawn(async move {
                     while let Ok((socket, _)) = listener.accept().await {
-                        let (acceptor, body, served) = (acceptor.clone(), body.clone(), served.clone());
+                        let (acceptor, body, served) =
+                            (acceptor.clone(), body.clone(), served.clone());
                         tokio::spawn(async move {
-                            let Ok(mut tls) = acceptor.accept(socket).await else { return };
+                            let Ok(mut tls) = acceptor.accept(socket).await else {
+                                return;
+                            };
                             let mut head = Vec::new();
                             let mut buf = [0u8; 1024];
                             while !head.windows(4).any(|w| w == b"\r\n\r\n") {
@@ -1107,7 +1541,11 @@ pub mod tests {
                                     Ok(n) => head.extend_from_slice(&buf[..n]),
                                 }
                             }
-                            let line = String::from_utf8_lossy(&head).lines().next().unwrap_or_default().to_string();
+                            let line = String::from_utf8_lossy(&head)
+                                .lines()
+                                .next()
+                                .unwrap_or_default()
+                                .to_string();
                             let path = line.split(' ').nth(1).unwrap_or_default().to_string();
                             let answer = if path == "/directory" {
                                 served.lock().unwrap().clone()
@@ -1123,7 +1561,11 @@ pub mod tests {
                         });
                     }
                 });
-                Node { url, spki, directory }
+                Node {
+                    url,
+                    spki,
+                    directory,
+                }
             }
 
             pub fn set_directory(&self, bytes: Vec<u8>) {
