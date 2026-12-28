@@ -1,7 +1,7 @@
 //! Updates through the Kryoto Nodes, when GitHub does not answer.
 //!
 //! The updater plugin asks GitHub (`plugins.updater` in tauri.conf.json). When
-//! that check fails and Settings > About > Kryoto Nodes is on, the shell asks
+//! that check fails and How Kryoto connects is Automatic, the shell asks
 //! here: [`crate::nodes`] finds the newest signed directory, reads
 //! `apps.launcher.<platform>` from its catalog root and, only when that version
 //! is newer than this one, fetches `app/<sha256>` from the nodes over pinned
@@ -83,11 +83,13 @@ pub async fn update_check_nodes(webview: Webview, app: State<'_, crate::App>) ->
         return Err("Only the app itself checks for updates.".into());
     }
     let settings = kryoto_mc::settings::load(&app.core.paths);
-    if !settings.use_nodes {
+    // Settings > About > How Kryoto connects: Only Kryoto's servers asks no node.
+    let connect = nodes::Connect::from_setting(&settings.connect);
+    if !connect.uses_nodes() {
         return Ok(None);
     }
     let folder = app.core.paths.root.join("nodes");
-    let sources = nodes::Sources { site: nodes::SITE.into(), worker: settings.nodes_directory_url.clone(), kept: folder.join("directory.json"), built_in: BUILT_IN, user_agent: USER_AGENT.into() };
+    let sources = nodes::Sources { connect, site: nodes::SITE.into(), worker: settings.nodes_directory_url.clone(), kept: folder.join("directory.json"), built_in: BUILT_IN, user_agent: USER_AGENT.into() };
     let running = webview.app_handle().package_info().version.to_string();
     let Some(found) = nodes::find_update(&sources, APP, &platforms(), &running).await? else { return Ok(None) };
     let file = folder.join("update.bin");

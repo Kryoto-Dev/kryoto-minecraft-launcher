@@ -12,6 +12,7 @@ import { openExternal } from '@/lib/window'
 import { cn } from '@/lib/utils'
 import { Avatar } from '@/profiles/Profiles'
 import { UpdateCheck } from '@/shell/UpdatePrompt'
+import { CONNECT_INTRO, CONNECT_TITLE, ConnectChoice, SafeExplainer } from '@/settings/Connect'
 import { setIconStyle, storedIconStyle } from '@/ui/pixel-icons-motion'
 
 type Pane = 'game' | 'profiles' | 'look' | 'about'
@@ -211,12 +212,13 @@ function AboutPane() {
         </div>
         <UpdateCheck />
       </section>
-      <Section
-        title="Kryoto Nodes"
-        hint="When GitHub does not answer, updates come from the Kryoto Nodes, kept by players with the Node keeper role. The launcher checks every file, and installs it only with this launcher's own signature."
-      >
-        <Check checked={settings.useNodes} onChange={(on) => void saveSettings({ useNodes: on })} label="Update from Kryoto Nodes" />
-        {settings.useNodes ? (
+      <Section title={CONNECT_TITLE} hint={CONNECT_INTRO}>
+        <ConnectChoice value={settings.connect} onChange={(connect) => void saveSettings({ connect, connectChosen: true })} />
+        <SafeExplainer />
+        <p className="text-[13px] leading-relaxed text-muted-foreground">
+          In the launcher, the Kryoto Nodes bring its updates when GitHub does not answer, kept by players with the Node keeper role. The launcher checks every file, and installs it only with this launcher's own signature.
+        </p>
+        {settings.connect === 'auto' ? (
           <div className="grid gap-1.5">
             <Caption>Directory address</Caption>
             <input

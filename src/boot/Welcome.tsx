@@ -1,15 +1,19 @@
+import { useState } from 'react'
 import { ArrowRight, Layers, Plus, RotateCw } from '@/ui/pixel-icons'
 import { Button, Caption, inputCls } from '@/ui'
 import { LogoMotion, SCENES } from '@/ui/logo/LogoMotion'
 import { BlockIcon } from '@/ui/BlockIcon'
 import type { VersionList } from '@/lib/api'
+import { useApp } from '@/lib/app-context'
 import { activeProfile, useProfiles } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import { OwnedNameNote, useNewProfile } from '@/profiles/Profiles'
+import { CONNECT_INTRO, CONNECT_LATER, CONNECT_TITLE, ConnectChoice, SafeExplainer, type Connect } from '@/settings/Connect'
 
 /**
- * The first start: a name to play under, then something to play. Two steps,
- * both skippable, and never shown again once done.
+ * The first start: how Kryoto connects (settings/Connect.tsx), a name to play
+ * under, then something to play. Each skippable, and never shown again once
+ * done; Skip on the first keeps Automatic.
  */
 export function Welcome({
   versions,
@@ -30,6 +34,8 @@ export function Welcome({
   const profile = activeProfile(profiles)
   // The step after the name shows by itself once there is a profile.
   const { name, setName, error, warned, ready, add } = useNewProfile(() => {})
+  const { settings, saveSettings } = useApp()
+  const [connect, setConnect] = useState<Connect>('auto')
 
   return (
     <div className="grid h-full place-items-center overflow-y-auto p-8">
@@ -46,9 +52,20 @@ export function Welcome({
           </div>
         </div>
 
-        {!profile ? (
+        {!settings.connectChosen ? (
           <div className="grid w-full gap-3">
-            <Caption>1 · Your name in game</Caption>
+            <Caption>1 · {CONNECT_TITLE}</Caption>
+            <p className="text-xs leading-relaxed text-muted-foreground">{CONNECT_INTRO}</p>
+            <ConnectChoice value={connect} onChange={setConnect} />
+            <SafeExplainer />
+            <p className="text-[13px] leading-relaxed text-muted-foreground">{CONNECT_LATER}</p>
+            <Button variant="primary" size="lg" onClick={() => void saveSettings({ connect, connectChosen: true })}>
+              Continue <ArrowRight className="size-4" />
+            </Button>
+          </div>
+        ) : !profile ? (
+          <div className="grid w-full gap-3">
+            <Caption>2 · Your name in game</Caption>
             <div className="flex gap-2">
               <input
                 autoFocus
@@ -70,7 +87,7 @@ export function Welcome({
           </div>
         ) : (
           <div className="grid w-full gap-3">
-            <Caption>2 · What to play, {profile.name}</Caption>
+            <Caption>3 · What to play, {profile.name}</Caption>
             <div className="grid gap-2">
               {versions ? (
                 <Button variant="primary" size="lg" onClick={() => onInstall(versions.latestRelease)}>

@@ -28,8 +28,10 @@ export type Settings = {
   mobCount: number
   friendlyOnly: boolean
   firstRunDone: boolean
-  /** Update from the Kryoto Nodes when GitHub does not answer. */
-  useNodes: boolean
+  /** How Kryoto connects (settings/Connect.tsx): 'kryoto' never asks a Kryoto Node. */
+  connect: 'auto' | 'kryoto'
+  /** The first start asked it; a launcher from before it never is. */
+  connectChosen: boolean
   /** A Kryoto Nodes directory's https address; empty uses Kryoto's own. */
   nodesDirectoryUrl: string
 }

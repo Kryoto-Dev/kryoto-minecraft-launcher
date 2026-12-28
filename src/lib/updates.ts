@@ -15,7 +15,8 @@ import { call, errorText, isTauri } from '@/lib/bridge'
  * signed with the key whose public half is in that file. When GitHub does not
  * answer, the Kryoto Nodes (src-tauri/src/update_nodes.rs): the same release
  * file, checked by its hash, then installed by the same updater with the same
- * signature check. Settings > About > Kryoto Nodes turns that off.
+ * signature check. Settings > About > How Kryoto connects, Only Kryoto's
+ * servers, turns that off.
  */
 
 export const DOWNLOAD_PAGE = 'https://github.com/Kryoto-Dev/kryoto-minecraft-launcher/releases/latest'

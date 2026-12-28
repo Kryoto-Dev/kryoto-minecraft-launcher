@@ -619,10 +619,55 @@ fn node_client(spki: [u8; 32], user_agent: &str) -> Result<reqwest::Client, Stri
         .map_err(|e| e.to_string())
 }
 
+/* ── how the app connects ─────────────────────────────────────────── */
+
+/// The player's choice in "How Kryoto connects" (kryoto-node docs/CONNECTING.md),
+/// asked once on the first start and kept in Settings. `Auto` uses the Kryoto
+/// Nodes as this file describes; `Kryoto` ("Only Kryoto's servers") never
+/// connects to a player's PC: no directory, no node, no catalog copy and no
+/// update from the nodes. The app's own sources (kryo.to, GitHub) are not
+/// touched by either.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Connect {
+    #[default]
+    Auto,
+    Kryoto,
+}
+
+impl Connect {
+    /// The setting's stored word: `"kryoto"` is Only Kryoto's servers;
+    /// anything else (none, an older app's, junk) is Automatic, the default.
+    pub fn from_setting(value: &str) -> Connect {
+        if value.trim().eq_ignore_ascii_case("kryoto") {
+            Connect::Kryoto
+        } else {
+            Connect::Auto
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Connect::Auto => "auto",
+            Connect::Kryoto => "kryoto",
+        }
+    }
+
+    /// Whether the Kryoto Nodes (and the directory that names them) may be asked.
+    pub fn uses_nodes(self) -> bool {
+        self == Connect::Auto
+    }
+}
+
+/// Why nothing came from the nodes under [`Connect::Kryoto`].
+pub const KRYOTO_ONLY: &str = "Only Kryoto's servers is chosen, so the Kryoto Nodes are not asked.";
+
 /* ── finding the directory ────────────────────────────────────────── */
 
 /// Where the directory is looked for.
 pub struct Sources {
+    /// Settings > How Kryoto connects: under [`Connect::Kryoto`] nothing here is asked.
+    pub connect: Connect,
     /// kryo.to (normally [`SITE`]).
     pub site: String,
     /// The directory Worker's address from Settings; empty for none.
@@ -681,7 +726,11 @@ fn take(
 
 /// The newest valid directory from every source, in the contract's order;
 /// `Err` says why there is none. Kept on disk when it is newer than the copy there.
+/// Under [`Connect::Kryoto`] nothing is asked or read: there is none.
 pub async fn newest_directory(sources: &Sources) -> Result<CheckedDirectory, String> {
+    if !sources.connect.uses_nodes() {
+        return Err(KRYOTO_ONLY.into());
+    }
     let roots = trusted_roots();
     if roots.is_empty() {
         return Err("This build has no Kryoto Nodes root key yet.".into());
@@ -946,12 +995,17 @@ pub struct Found {
 }
 
 /// The directory, then `apps.<app>.<one of platforms>`, when newer than `running`.
+/// Under [`Connect::Kryoto`] there is no update from the nodes (`None`): the
+/// app's own update source is the only one.
 pub async fn find_update(
     sources: &Sources,
     app: &str,
     platforms: &[String],
     running: &str,
 ) -> Result<Option<Found>, String> {
+    if !sources.connect.uses_nodes() {
+        return Ok(None);
+    }
     let directory = newest_directory(sources).await?;
     let Some((platform, release)) = directory.app_release(app, platforms) else {
         return Ok(None);
@@ -1382,7 +1436,7 @@ pub mod tests {
             let dir = tempfile_dir();
             let kept = dir.join("directory.json");
             std::fs::write(&kept, serde_json::to_string(&older).unwrap()).unwrap();
-            let sources = Sources { site: "https://127.0.0.1:9".into(), worker: String::new(), kept: kept.clone(), built_in: "null", user_agent: "test".into() };
+            let sources = Sources { connect: Connect::Auto, site: "https://127.0.0.1:9".into(), worker: String::new(), kept: kept.clone(), built_in: "null", user_agent: "test".into() };
             let found = find_update(&sources, "launcher", &["windows-x86_64".into()], "0.1.6").await.unwrap().expect("an update");
             assert_eq!((found.release.version.as_str(), found.directory.seq), ("9.9.9", 8));
             // The newer directory was kept.
@@ -1390,6 +1444,59 @@ pub mod tests {
             assert_eq!(kept_now, newer);
             // Not newer than the running version: nothing.
             assert!(find_update(&sources, "launcher", &["windows-x86_64".into()], "9.9.9").await.unwrap().is_none());
+            let _ = std::fs::remove_dir_all(&dir);
+        });
+    }
+
+    /// The setting's words: only "kryoto" is Only Kryoto's servers; none or junk is Automatic.
+    #[test]
+    fn connect_reads_the_setting() {
+        assert_eq!(Connect::from_setting("kryoto"), Connect::Kryoto);
+        assert_eq!(Connect::from_setting(" Kryoto "), Connect::Kryoto);
+        for other in ["auto", "", "nodes", "kryoto-only", "KRYO"] {
+            assert_eq!(Connect::from_setting(other), Connect::Auto, "{other:?}");
+        }
+        assert_eq!(Connect::default(), Connect::Auto);
+        for c in [Connect::Auto, Connect::Kryoto] {
+            assert_eq!(Connect::from_setting(c.as_str()), c);
+            assert_eq!(serde_json::to_value(c).unwrap(), serde_json::json!(c.as_str()));
+        }
+        assert!(Connect::Auto.uses_nodes() && !Connect::Kryoto.uses_nodes());
+    }
+
+    /// Only Kryoto's servers: the same setup that finds an update through a
+    /// node above finds nothing, asks no node (the kept directory stays the
+    /// older one, so the node's newer one was never fetched) and gives no
+    /// directory. Back on Automatic, the node is used again.
+    #[test]
+    fn only_kryotos_servers_never_asks_a_node() {
+        let rt = tokio::runtime::Builder::new_multi_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        rt.block_on(async {
+            let now = now();
+            let sha = "cd".repeat(32);
+            let apps = serde_json::json!({"launcher": {"windows-x86_64": {"version": "9.9.9", "object": format!("app/{sha}"), "size": 3, "signature": "s"}}});
+            let node = stand_in::Node::start(Vec::new()).await;
+            let newer = directory(8, now, &[(&[1; 32], &node.url, node.spki)], apps);
+            node.set_directory(serde_json::to_vec(&newer).unwrap());
+            let older = directory(7, now, &[(&[1; 32], &node.url, node.spki)], serde_json::json!({}));
+            let dir = tempfile_dir();
+            let kept = dir.join("directory.json");
+            let older_text = serde_json::to_string(&older).unwrap();
+            std::fs::write(&kept, &older_text).unwrap();
+            // The built-in copy names the node too: it is not read either.
+            let built_in: &'static str = Box::leak(serde_json::to_string(&newer).unwrap().into_boxed_str());
+            let mut sources = Sources { connect: Connect::Kryoto, site: "https://127.0.0.1:9".into(), worker: node.url.clone(), kept: kept.clone(), built_in, user_agent: "test".into() };
+
+            assert!(find_update(&sources, "launcher", &["windows-x86_64".into()], "0.1.6").await.unwrap().is_none());
+            assert_eq!(newest_directory(&sources).await.unwrap_err(), KRYOTO_ONLY);
+            assert_eq!(std::fs::read_to_string(&kept).unwrap(), older_text, "the kept directory is untouched");
+
+            sources.connect = Connect::Auto;
+            let found = find_update(&sources, "launcher", &["windows-x86_64".into()], "0.1.6").await.unwrap().expect("an update");
+            assert_eq!(found.directory.seq, 8);
             let _ = std::fs::remove_dir_all(&dir);
         });
     }

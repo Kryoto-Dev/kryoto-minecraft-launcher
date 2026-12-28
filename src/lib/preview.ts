@@ -48,7 +48,8 @@ let settings: Settings = {
   mobCount: 3,
   friendlyOnly: true,
   firstRunDone: new URLSearchParams(location.search).get('first') !== '1',
-  useNodes: true,
+  connect: 'auto',
+  connectChosen: new URLSearchParams(location.search).get('first') !== '1',
   nodesDirectoryUrl: '',
 }
 
