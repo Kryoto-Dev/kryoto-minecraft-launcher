@@ -1,6 +1,6 @@
 # Changelog
 
-## WIP
+## 0.2.0
 
 - A new logo: the launcher wears the new kryo.to logo on its grass block, in the title bar, on the first screen, in About and in the installer.
 - Home scrolls and the sidebar keeps its shape when you have many instances.
