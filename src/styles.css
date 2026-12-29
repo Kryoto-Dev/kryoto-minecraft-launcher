@@ -509,8 +509,10 @@ html[data-motion='reduced'] *::after {
   }
 }
 
-/* Tooltips (ui/GlobalTooltip.tsx), as kryo.to draws them. */
+/* Tooltips (ui/GlobalTooltip.tsx), as kryo.to draws them. Unlayered, so the
+   launcher's small-text size (text-xs, 13px) wins over the shared copy's text-[10px]. */
 .kryo-global-tooltip {
+  font-size: var(--text-xs);
   pointer-events: none;
   animation: kryo-tooltip-in 120ms ease-out both;
 }

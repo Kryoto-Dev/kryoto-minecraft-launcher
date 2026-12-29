@@ -141,3 +141,8 @@ Files listed in `shared.json` are committed copies from `kryoto-desktop/src` (th
 primitives, the logo, the native bridge), as Kryoto Mobile keeps them. Change them in
 Desktop, then `pnpm sync:shared` here; `pnpm build` fails if a copy was edited in this repo.
 `src/styles.css` is Desktop's with its Desktop-only parts removed.
+
+`src/ui/index.tsx` (the primitives: Button, Label, Tag, Lamp, AsciiBar...) is the launcher's
+own since 0.2.0: it carries the launcher's design (words in sentence case, square-cell
+progress), and Desktop's newer copy depends on Desktop-only modules (i18n, the Store, the
+design switcher). Change it here; borrow from Desktop's by hand when it helps.
